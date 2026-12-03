@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>땅따먹기 결과 카드</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root { --paper: #eef1ec; --ink: #17201b; --muted: #5d6a62; --line: #cfd6cf; --accent: #e2531b; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: 'Noto Sans KR', system-ui, sans-serif; }
+main { max-width: 460px; margin: 0 auto; padding: 16px; }
+h1 { font-size: 20px; margin: 4px 0 4px; }
+p { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+canvas { width: 100%; height: auto; display: block; border-radius: 14px; border: 1px solid var(--line); background: #fff; }
+.row { display: flex; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+button, a.btn { flex: 1; min-width: 140px; font: inherit; font-weight: 700; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff; color: var(--ink); text-align: center; text-decoration: none; cursor: pointer; }
+button.main { background: var(--accent); border-color: var(--accent); color: #fff; }
+#msg { min-height: 20px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>결과 카드 · Result card</h1>
+  <p id="msg">불러오는 중…</p>
+  <canvas id="c" width="1080" height="1920" aria-label="땅따먹기 결과 카드"></canvas>
+  <div class="row">
+    <button class="main" id="save">이미지 저장 · Save</button>
+    <a class="btn" href="./">지도 보기 · Map</a>
+  </div>
+  <p>계산이 끝나면 자동으로 바뀌어요. 방향이 정해진 뒤에는 오늘 방향도 함께 나와요.</p>
+</main>
+<script>
+(function () {
+  'use strict';
+  var N = 100, W = 1080, H = 1920;
+  var PAPER = '#eef1ec', INK = '#17201b', MUTED = '#5d6a62', LINE = '#cfd6cf', EMPTY = '#e2e7e1', ACCENT = '#e2531b', WHITE = '#ffffff';
+  var JUA = "Jua, 'Noto Sans KR', sans-serif", NOTO = "'Noto Sans KR', sans-serif";
+  var DIR = { U: ['위', 'Up', 0, -1], D: ['아래', 'Down', 0, 1], L: ['왼쪽', 'Left', -1, 0], R: ['오른쪽', 'Right', 1, 0] };
+  var SHOVEL = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAACkUlEQVR42u1aTUrDQBSehKx6C6GiIPYaBQ/QhZu66sIuXEi7cumqRcGFCq7qxkUPUPAalYolAW/RlRAXOu3LdJLMZH7ykswHhRKSMO/73vvmzUwIcXBwcHBoLjwsA4lHnVh68NOl8vj9qgav8hxEgCn49nwj/FzUa1W/BGjwMHCRwOj99F6VUvBJhUGJUCkFH0vdR72WcFrD+1RJCDAomHeNF3zUa0l5BuoSkDE0Wb9APwvIkKJD8VqZYK0JMKE22hJozzcJc6PXeCTwZoDKZkDW1FdkSqxUBnjTpZc3d2cFx6pftBsMMNZ8nqo6/SHAsg6Ydf8EvHiPhQKFJKmsBdD1AbOuJ6Ww6p5AgEl9WR/QsSGCthPUtdxFNw3mqQ89wHTwpfUBIjWua8cHFQHsvJ+mvo3ULy0DRIyv0Yshm+pbJQCmP0991vxsIbC5xy+63VVJAnhb3GmBUbV57a/N9NdGQN6qDpLy+PK6I2LQr5cJbg8sPt4SPx5W65BcXt+UZn5WTZCSANXHgkB37dNg72efuc8+3d3ueUQ86sQ2s8BIBvCCh+qv1uFe6UCf0HHqW8o0mFbvaYCkDAf9xOZorTzg5OiQqz78X5Y/+LqnP5Har4UJZjU+aWBrH2L43xPA0160q0HZ4FfrMDN4k5/AaCeADX6yiMhkESl5A1UfvkvHxw/2O8HT88LBQ7AkoCWgqPJs3et4V6l9wPisvdfdEUISvT6r/hDBQkgbATz1xmftLRmQCEhQmcobPxeYLKJtZrBBYwjcysEIliCNEfB9dUwIIeTg4UvbgOg7CfmpTgbsBk2a9Y3Qc2hGJVPvNdIImRysjaWxZ2shhPWAJMCuEMoSsLVnZ3uH2MHBwcHBoWH4BegMWckd9Kd4AAAAAElFTkSuQmCC";
+  var cv = document.getElementById('c'), g = cv.getContext('2d'), msg = document.getElementById('msg');
+  var state = null;
+
+  function decode(str) {
+    var a = new Int32Array(N * N).fill(-1), p = 0;
+    if (!str) return a;
+    str.split(' ').forEach(function (tok) { var t = tok.split(':'), id = t[0] === '-' ? -1 : +t[0], c = +t[1]; a.fill(id, p, p + c); p += c; });
+    return a;
+  }
+  function hsl(h, s, l) {
+    s /= 100; l /= 100;
+    var k = function (n) { return (n + h / 30) % 12; }, a = s * Math.min(l, 1 - l);
+    var f = function (n) { return l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); };
+    return 'rgb(' + Math.round(f(0) * 255) + ',' + Math.round(f(8) * 255) + ',' + Math.round(f(4) * 255) + ')';
+  }
+  function colorOf(id) { return hsl((id * 137.508) % 360, 55 + (id * 7 % 3) * 12, 44 + (id * 5 % 4) * 7); }
+  function rr(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
+  function text(s, x, y, font, color, align, maxW) {
+    g.font = font; g.fillStyle = color; g.textAlign = align || 'center'; g.textBaseline = 'middle';
+    if (maxW && g.measureText(s).width > maxW) {
+      var m = font.match(/(\d+)px/), size = +m[1];
+      while (size > 16 && g.measureText(s).width > maxW) { size -= 2; g.font = font.replace(/\d+px/, size + 'px'); }
+    }
+    g.fillText(s, x, y);
+  }
+  function arrow(cx, cy, dx, dy, len, color) {
+    var ax = cx - dx * len / 2, ay = cy - dy * len / 2, bx = cx + dx * len / 2, by = cy + dy * len / 2, hw = len * 0.34, hl = len * 0.42;
+    g.strokeStyle = color; g.fillStyle = color; g.lineWidth = len * 0.2; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx - dx * hl * 0.8, by - dy * hl * 0.8); g.stroke();
+    g.beginPath(); g.moveTo(bx, by); g.lineTo(bx - dx * hl - dy * hw, by - dy * hl + dx * hw); g.lineTo(bx - dx * hl + dy * hw, by - dy * hl - dx * hw); g.closePath(); g.fill();
+  }
+
+  function draw(st, icon) {
+    var day = st.day, hist = st.history.filter(function (h) { return h.day === day; })[0];
+    var grid = decode(st.grid);
+    g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
+
+    // 제목
+    var label = day === 0 ? '참가 받는 중 · Join now' : day + '일차 결과 · Day ' + day + ' results';
+    g.font = '52px ' + JUA; var tw = g.measureText(label).width;
+    rr(W / 2 - tw / 2 - 48, 262, tw + 96, 96, 48); g.fillStyle = ACCENT; g.fill();
+    text(label, W / 2, 312, '52px ' + JUA, WHITE);
+
+    // 지도
+    var mx = 150, my = 388, ms = 780, cell = ms / N;
+    rr(mx - 18, my - 18, ms + 36, ms + 36, 28); g.fillStyle = WHITE; g.fill(); g.strokeStyle = LINE; g.lineWidth = 3; g.stroke();
+    g.fillStyle = EMPTY; g.fillRect(mx, my, ms, ms);
+    var owned = 0, count = {};
+    for (var i = 0; i < N * N; i++) {
+      var o = grid[i]; if (o < 0) continue;
+      owned++; count[o] = (count[o] || 0) + 1;
+      g.fillStyle = colorOf(o);
+      g.fillRect(mx + (i % N) * cell, my + Math.floor(i / N) * cell, cell + 0.6, cell + 0.6);
+    }
+    // 판이 거의 비어 있을 때는 칸이 잘 보이게 점을 키워 한 번 더 찍는다
+    if (owned < 400) {
+      for (i = 0; i < N * N; i++) {
+        o = grid[i]; if (o < 0) continue;
+        var cx0 = mx + (i % N + 0.5) * cell, cy0 = my + (Math.floor(i / N) + 0.5) * cell;
+        g.beginPath(); g.arc(cx0, cy0, 11, 0, Math.PI * 2); g.fillStyle = colorOf(o); g.fill(); g.lineWidth = 3; g.strokeStyle = WHITE; g.stroke();
+      }
+    }
+    var sp = st.specials || { caves: [], vaults: [] };
+    var mark = function (idx, kind) {
+      var cx = mx + (idx % N + 0.5) * cell, cy = my + (Math.floor(idx / N) + 0.5) * cell, r = 11;
+      g.beginPath();
+      if (kind === 'cave') g.arc(cx, cy, r, 0, Math.PI * 2);
+      else { g.moveTo(cx, cy - r * 1.25); g.lineTo(cx + r * 1.25, cy); g.lineTo(cx, cy + r * 1.25); g.lineTo(cx - r * 1.25, cy); g.closePath(); }
+      g.lineWidth = 7; g.strokeStyle = INK; g.stroke(); g.lineWidth = 3; g.strokeStyle = WHITE; g.stroke();
+      g.fillStyle = kind === 'cave' ? INK : ACCENT; g.fill();
+    };
+    (sp.caves || []).forEach(function (c) { if (c.used) return; mark(c.a, 'cave'); mark(c.b, 'cave'); });
+    (sp.vaults || []).forEach(function (v) { mark(v, 'vault'); });
+
+    // 숫자 세 칸
+    var owners = st.players.filter(function (p) { return p.size > 0; });
+    var joins = hist ? hist.summary.joins : 0;
+    var boxes = [[owners.length + '명', '땅 주인 · Owners'], [joins + '명', '새 참가 · New'], [owned.toLocaleString('en-US'), '채워진 칸 · Filled']];
+    var by = 1206, bw = 256, gap = 28, bx0 = (W - (bw * 3 + gap * 2)) / 2;
+    boxes.forEach(function (b, k) {
+      var x = bx0 + k * (bw + gap);
+      rr(x, by, bw, 118, 26); g.fillStyle = WHITE; g.fill(); g.strokeStyle = LINE; g.lineWidth = 3; g.stroke();
+      text(b[0], x + bw / 2, by + 44, '54px ' + JUA, INK, 'center', bw - 30);
+      text(b[1], x + bw / 2, by + 92, '500 24px ' + NOTO, MUTED, 'center', bw - 20);
+    });
+
+    // 순위 또는 첫날 안내
+    var ry = 1348, top = owners.slice().sort(function (a, b) { return b.size - a.size || a.id - b.id; }).slice(0, 3);
+    if (day === 1 || !top.length || top[0].size <= 1) {
+      rr(118, ry, W - 236, 104, 26); g.fillStyle = WHITE; g.fill(); g.strokeStyle = LINE; g.lineWidth = 3; g.stroke();
+      if (icon) { g.imageSmoothingEnabled = false; g.drawImage(icon, 136, ry + 4, 96, 96); g.imageSmoothingEnabled = true; }
+      text(day === 0 ? '첫날 참가하면 개척자 패치!' : '첫날 참가자 모두 개척자 패치!', 244, ry + 36, '40px ' + JUA, INK, 'left', W - 236 - 150);
+      text(day === 0 ? 'Join on day one for the Pioneer badge' : 'Everyone from day one gets the Pioneer badge', 244, ry + 78, '500 24px ' + NOTO, MUTED, 'left', W - 236 - 150);
+    } else {
+      var cw = (W - 236 - 2 * 20) / 3;
+      top.forEach(function (p, k) {
+        var x = 118 + k * (cw + 20);
+        rr(x, ry, cw, 104, 26); g.fillStyle = WHITE; g.fill(); g.strokeStyle = LINE; g.lineWidth = 3; g.stroke();
+        g.beginPath(); g.arc(x + 42, ry + 52, 26, 0, Math.PI * 2); g.fillStyle = k === 0 ? ACCENT : INK; g.fill();
+        text(String(k + 1), x + 42, ry + 54, '34px ' + JUA, WHITE);
+        g.fillStyle = colorOf(p.id); g.fillRect(x + 80, ry + 22, 18, 18);
+        text('@' + p.name, x + 106, ry + 32, '700 26px ' + NOTO, INK, 'left', cw - 118);
+        text(p.size.toLocaleString('en-US') + '칸', x + 80, ry + 74, '36px ' + JUA, INK, 'left', cw - 92);
+      });
+    }
+
+    // 오늘 방향
+    var dy0 = 1476, d = DIR[st.nextDirection];
+    rr(118, dy0, W - 236, 116, 30); g.fillStyle = d ? ACCENT : WHITE; g.fill();
+    if (!d) { g.strokeStyle = LINE; g.lineWidth = 3; g.stroke(); }
+    if (d) {
+      arrow(206, dy0 + 58, d[2], d[3], 76, WHITE);
+      text('오늘 방향은 ' + d[0] + '!', 276, dy0 + 42, '50px ' + JUA, WHITE, 'left', W - 236 - 190);
+      text('Today’s direction: ' + d[1], 276, dy0 + 90, '500 28px ' + NOTO, WHITE, 'left', W - 236 - 190);
+    } else if (owners.length) {
+      text('오늘 방향은 곧 발표!', W / 2, dy0 + 42, '46px ' + JUA, INK);
+      text('Today’s direction is coming soon', W / 2, dy0 + 88, '500 26px ' + NOTO, MUTED);
+    } else {
+      text('댓글에 좌표만 적으면 네 땅!', W / 2, dy0 + 42, '46px ' + JUA, INK);
+      text('Comment coordinates to claim your land', W / 2, dy0 + 88, '500 26px ' + NOTO, MUTED);
+    }
+
+    // 참여 안내
+    text('댓글에 숫자 하나 (1~10) · 처음이면 숫자 두 개 (1~100)', W / 2, 1626, '34px ' + JUA, INK, 'center', W - 150);
+    text('Comment one number (1–10) · New here? Two numbers (1–100)', W / 2, 1668, '500 24px ' + NOTO, MUTED, 'center', W - 150);
+    text('@ddang.game', W / 2, 218, '30px ' + JUA, '#a9b3ab');
+  }
+
+  function render() {
+    if (!state) return;
+    if (state.day === 0) { msg.textContent = '아직 첫 판 결과가 없어요. 저녁 6시 계산 뒤에 다시 열어주세요.'; }
+    else msg.textContent = state.day + '일차 결과예요. 아래 버튼으로 저장해서 올리면 돼요.';
+    var img = new Image();
+    img.onload = function () { draw(state, img); };
+    img.onerror = function () { draw(state, null); };
+    img.src = SHOVEL;
+  }
+  document.getElementById('save').addEventListener('click', function () {
+    cv.toBlob(function (blob) {
+      if (!blob) return;
+      var name = 'ddang_day' + (state ? state.day : 0) + '.png';
+      var file = null;
+      try { file = new File([blob], name, { type: 'image/png' }); } catch (e) {}
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file] }).catch(function () {});
+        return;
+      }
+      var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+    }, 'image/png');
+  });
+  var q = /[?&]state=([\w.\-]+\.json)/.exec(location.search);
+  fetch((q ? q[1] : 'state.json') + (q ? '' : '?t=' + Date.now()), { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (st) {
+      state = st;
+      var ready = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('40px Jua'), document.fonts.load('700 24px "Noto Sans KR"'), document.fonts.load('500 24px "Noto Sans KR"')]) : Promise.resolve();
+      var done = false, go = function () { if (!done) { done = true; render(); } };
+      ready.then(go, go); setTimeout(go, 4000);
+    })
+    .catch(function () { msg.textContent = '결과를 불러오지 못했어요. 잠시 뒤 새로 고쳐 주세요.'; });
+})();
+</script>
+</body>
+</html>
