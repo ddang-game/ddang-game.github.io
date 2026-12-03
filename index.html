@@ -67,6 +67,7 @@ canvas { display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 6px; b
 .patches { display: flex; flex-wrap: wrap; gap: 6px; }
 .patch { border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 500; }
 .note { font-size: 13px; color: var(--muted); }
+.tag { display: inline-block; margin-left: 6px; border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 0 7px; font-size: 11px; font-weight: 500; vertical-align: 1px; white-space: nowrap; }
 .warn { font-size: 14px; border-left: 3px solid var(--accent); padding-left: 10px; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 td, th { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: left; font-size: 14px; }
@@ -176,6 +177,8 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
   var octx = off.getContext('2d');
 
   var state = null, grid = null, viewDay = 0, selected = -1, shown = PAGE;
+  var base = null, liveSig = '';
+  var LIVE_REPO = 'ddang-game/ddang-game.github.io', LIVE_BRANCH = 'live';
   var view = { s: 1, x: 0, y: 0 }; // s: 배율, x,y: 왼쪽 위 칸 좌표
   var byId = {}, ranked = [];
 
@@ -321,7 +324,9 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
     var pp = $('infoP'); pp.textContent = '';
     p.patches.forEach(function (pt) { var s = document.createElement('span'); s.className = 'patch'; s.textContent = PATCH[pt.key] ? PATCH[pt.key](pt.level) : pt.key; pp.appendChild(s); });
     var w = $('infoW');
-    if (p.pending) {
+    if (p.live) {
+      w.hidden = false; txt(w, L('오늘 참가했어요. 넓히기는 다음 날부터 할 수 있어요.', 'Joined today. Expanding starts the next day.'));
+    } else if (p.pending) {
       w.hidden = false;
       txt(w, L('땅이 갈라졌어요. 다음 댓글에 숫자와 함께 남길 조각 글자를 적어주세요. ' + p.pending.pieces.map(function (c) { return c.label + ' ' + c.size + '칸'; }).join(', ') + '. 안 적으면 A가 남아요.', 'Your land was split. In your next comment, add the letter of the piece to keep with your number. ' + p.pending.pieces.map(function (c) { return c.label + ': ' + c.size + ' squares'; }).join(', ') + '. If you add no letter, A is kept.'));
     } else if (p.size === 0) {
@@ -357,7 +362,7 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
       var c = [String(i + 1), null, fmt(p.size), p.streak + L('일', 'd')];
       c.forEach(function (v, k) {
         var td = document.createElement('td');
-        if (k === 1) { td.className = 'name'; var sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = css(colorOf(p.id)); td.appendChild(sw); td.appendChild(document.createTextNode(p.name)); }
+        if (k === 1) { td.className = 'name'; var sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = css(colorOf(p.id)); td.appendChild(sw); td.appendChild(document.createTextNode(p.name)); if (p.live) { var tg = document.createElement('span'); tg.className = 'tag'; tg.textContent = L('오늘 참가', 'New'); td.appendChild(tg); } }
         else { td.className = 'n'; td.textContent = v; }
         tr.appendChild(td);
       });
@@ -374,8 +379,10 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
   function renderEvents() {
     var ul = $('events'); ul.textContent = '';
     var h = state.history.filter(function (d) { return d.day === viewDay; })[0];
-    var lines = [];
-    if (!h) { lines.push(state.day === 0 ? L('아직 첫 판 전이에요.', 'The first round has not started yet.') : L('시작 전 빈 판이에요.', 'The empty board before the start.')); }
+    var lines = [], liveN = viewDay === state.day ? (state.liveCells || []).length : 0;
+    if (liveN) lines.push(L('오늘 새로 참가 ' + liveN + '명 · 넓히기는 저녁 6시에 계산해요.', liveN + ' joined today · expansion is calculated at 6 PM KST.'));
+    if (!h && liveN) { /* 참가자가 있으면 빈 판 안내는 생략 */ }
+    else if (!h) { lines.push(state.day === 0 ? L('아직 첫 판 전이에요.', 'The first round has not started yet.') : L('시작 전 빈 판이에요.', 'The empty board before the start.')); }
     else {
       lines.push(L('방향 ' + (DIR[LANG][h.direction] || L('없음', 'none')) + ' · 참여 ' + h.summary.participants + '명 · 새로 참가 ' + h.summary.joins + '명', 'Direction ' + (DIR[LANG][h.direction] || L('없음', 'none')) + ' · ' + h.summary.participants + ' played · ' + h.summary.joins + ' new'));
       var caps = h.events.filter(function (e) { return e.type === 'capture'; }).sort(function (a, b) { return b.cells - a.cells; }).slice(0, 5);
@@ -391,7 +398,8 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
     viewDay = d; $('hday').value = d;
     var h = state.history.filter(function (x) { return x.day === d; })[0];
     grid = d === state.day ? decode(state.grid) : decode(h ? h.grid : '');
-    txt($('hlabel'), d === 0 ? L('시작 전', 'Before start') : L(d + '일차' + (d === state.day ? ' (최신)' : ''), 'Day ' + d + (d === state.day ? ' (latest)' : '')));
+    if (d === state.day) (state.liveCells || []).forEach(function (c) { if (grid[c[0]] < 0) grid[c[0]] = c[1]; });
+    txt($('hlabel'), d === 0 ? ((state.liveCells || []).length ? L('첫 판 참가 중', 'Round 1 joining') : L('시작 전', 'Before start')) : L(d + '일차' + (d === state.day ? ' (최신)' : ''), 'Day ' + d + (d === state.day ? ' (latest)' : '')));
     paintOff(); draw(); renderEvents();
   }
 
@@ -411,14 +419,65 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
     state = st; byId = {};
     st.players.forEach(function (p) { byId[p.id] = p; });
     ranked = st.players.filter(function (p) { return p.size > 0; }).sort(function (a, b) { return b.size - a.size || a.id - b.id; });
-    txt($('day'), st.day === 0 ? L('첫 판 준비 중', 'Starting soon') : L(st.day + '일차 결과', 'Day ' + st.day + ' results'));
+    var liveN = (st.liveCells || []).length;
+    txt($('day'), st.day === 0 ? (liveN ? L('첫 판 참가 받는 중', 'Round 1 is open') : L('첫 판 준비 중', 'Starting soon')) : L(st.day + '일차 결과', 'Day ' + st.day + ' results'));
     txt($('dir'), st.nextDirection ? DIR[LANG][st.nextDirection] : L('발표 전', 'Not announced'));
     txt($('owners'), fmt(ranked.length) + L('명', ''));
     var filled = ranked.reduce(function (a, p) { return a + p.size; }, 0);
     txt($('filled'), fmt(filled) + ' / ' + fmt(N * N));
     $('hday').max = st.day;
     setDay(st.day); renderRank();
-    if (st.day === 0) txt($('msg'), L('아직 참가자가 없어요. 빈칸을 눌러 좌표를 확인해 보세요.', 'No players yet. Tap an empty square to see its coordinates.'));
+    if (st.day === 0 && !ranked.length) txt($('msg'), L('아직 참가자가 없어요. 빈칸을 눌러 좌표를 확인해 보세요.', 'No players yet. Tap an empty square to see its coordinates.'));
+  }
+
+  // 오늘 들어온 참가자 (마감 계산 전에 미리 보여줌)
+  function withLive(b, live) {
+    var st = JSON.parse(JSON.stringify(b)); st.liveCells = [];
+    if (!live) return st;
+    var byName = {}, used = {}, maxId = -1;
+    st.players.forEach(function (p) { byName[p.name] = p; used[p.id] = 1; maxId = Math.max(maxId, p.id); });
+    live.joins.forEach(function (j) {
+      var x = j.x | 0, y = j.y | 0, name = String(j.name || '');
+      if (!name || x < 1 || x > N || y < 1 || y > N) return;
+      var p = byName[name];
+      if (p) { if (p.size > 0) return; p.size = 1; p.live = true; }
+      else {
+        var id = (typeof j.id === 'number' && j.id >= 0 && j.id % 1 === 0 && !used[j.id]) ? j.id : ++maxId;
+        used[id] = 1; maxId = Math.max(maxId, id);
+        p = { id: id, name: name, joinedDay: st.day + 1, size: 1, streak: 0, absent: 0, stolen: 0, lost: 0, patches: [], pending: null, live: true };
+        st.players.push(p); byName[name] = p;
+      }
+      st.liveCells.push([(y - 1) * N + x - 1, p.id]);
+    });
+    return st;
+  }
+  function applyLive(live) {
+    if (!base) return;
+    if (!live || live.day !== base.day + 1 || !Array.isArray(live.joins)) live = null;
+    var sig = live ? JSON.stringify(live.joins) : '';
+    if (sig === liveSig) return;
+    liveSig = sig;
+    var keepDay = viewDay, latest = !state || viewDay === state.day, keepSel = selected;
+    if (live && base.day === 0) txt($('msg'), '');
+    boot(withLive(base, live));
+    if (!latest) setDay(keepDay);
+    if (keepSel >= 0 && byId[keepSel]) select(keepSel, false);
+  }
+  function loadLive() {
+    if (!base || document.hidden) return;
+    var t = Date.now();
+    var urls = [
+      ['https://api.github.com/repos/' + LIVE_REPO + '/contents/live.json?ref=' + LIVE_BRANCH + '&t=' + t, { headers: { Accept: 'application/vnd.github.raw+json' } }],
+      ['https://raw.githubusercontent.com/' + LIVE_REPO + '/' + LIVE_BRANCH + '/live.json?t=' + t, {}],
+      ['live.json?t=' + t, { cache: 'no-store' }]
+    ];
+    var go = function (i) {
+      if (i >= urls.length) return;
+      fetch(urls[i][0], urls[i][1]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (d) { if (!d || typeof d.day !== 'number') throw new Error('bad'); applyLive(d); })
+        .catch(function () { go(i + 1); });
+    };
+    go(0);
   }
 
   // 조작
@@ -502,7 +561,7 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
   tick(); setInterval(tick, 1000);
   var timer = setTimeout(function () { if (!state) txt($('msg'), L('지도를 불러오지 못했어요. 잠시 뒤 새로 고쳐 주세요.', 'Could not load the map. Please refresh in a moment.')); }, 10000);
   fetch('state.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(function (st) { clearTimeout(timer); boot(st); })
+    .then(function (st) { clearTimeout(timer); base = st; boot(withLive(st, null)); loadLive(); setInterval(loadLive, 120000); document.addEventListener('visibilitychange', loadLive); })
     .catch(function () { clearTimeout(timer); txt($('day'), L('불러오기 실패', 'Load failed')); txt($('msg'), L('지도를 불러오지 못했어요. 잠시 뒤 새로 고쳐 주세요.', 'Could not load the map. Please refresh in a moment.')); });
 })();
 </script>
