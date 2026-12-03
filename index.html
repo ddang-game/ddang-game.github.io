@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>땅따먹기 지도</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  /* 측량 도면: 차분한 회녹색 종이 위에 선명한 땅 색, 강조는 측량 깃발의 주황 */
+  --paper: #eef1ec;
+  --panel: #ffffff;
+  --ink: #17201b;
+  --muted: #5d6a62;
+  --line: #cfd6cf;
+  --empty: #e2e7e1;
+  --accent: #e2531b;
+  --accent-ink: #ffffff;
+  --font-display: "Black Han Sans", "IBM Plex Sans KR", sans-serif;
+  --font-body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #121814; --panel: #1b231e; --ink: #e9efe9; --muted: #96a39a; --line: #2e3a32; --empty: #232c26; --accent: #ff7a45; --accent-ink: #1a0d06;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #121814; --panel: #1b231e; --ink: #e9efe9; --muted: #96a39a; --line: #2e3a32; --empty: #232c26; --accent: #ff7a45; --accent-ink: #1a0d06;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--paper); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; -webkit-text-size-adjust: 100%; }
+.wrap { max-width: 720px; margin: 0 auto; padding: 16px 16px 48px; display: flex; flex-direction: column; gap: 16px; }
+header { display: flex; flex-direction: column; gap: 10px; }
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+h1 { font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1.1; margin: 0; letter-spacing: 0.01em; }
+.day { color: var(--muted); font-variant-numeric: tabular-nums; }
+.status { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tile { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+.tile .k { font-size: 12px; color: var(--muted); }
+.tile .v { font-size: 19px; font-weight: 600; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tile .v.accent { color: var(--accent); }
+.search { display: flex; gap: 8px; }
+.search input { flex: 1; min-width: 0; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--ink); }
+button { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; cursor: pointer; }
+button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.msg { color: var(--muted); font-size: 13px; min-height: 1.2em; }
+.mapbox { position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 8px; }
+canvas { display: block; width: 100%; aspect-ratio: 1 / 1; border-radius: 6px; background: var(--empty); touch-action: pan-y; }
+.lang { padding: 6px 12px; font-size: 13px; border-radius: 999px; }
+.zoom { position: absolute; right: 16px; top: 16px; display: flex; flex-direction: column; gap: 6px; }
+.zoom button { width: 40px; height: 40px; padding: 0; font-size: 20px; line-height: 1; }
+.legend { display: flex; gap: 16px; padding: 8px 4px 0; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 11px; height: 11px; }
+.legend .cave { border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--ink); }
+.legend .vault { background: var(--accent); transform: rotate(45deg); box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--ink); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.card h2 { font-size: 16px; margin: 0; font-weight: 600; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; border: 1px solid var(--line); }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 14px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.facts b { color: var(--ink); font-weight: 600; }
+.patches { display: flex; flex-wrap: wrap; gap: 6px; }
+.patch { border: 1px solid var(--accent); color: var(--accent); border-radius: 999px; padding: 2px 10px; font-size: 13px; font-weight: 500; }
+.note { font-size: 13px; color: var(--muted); }
+.warn { font-size: 14px; border-left: 3px solid var(--accent); padding-left: 10px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+td, th { padding: 7px 4px; border-bottom: 1px solid var(--line); text-align: left; font-size: 14px; }
+th { color: var(--muted); font-weight: 500; font-size: 12px; }
+td.n, th.n { text-align: right; }
+tr.row { cursor: pointer; }
+tr.row.sel td { font-weight: 600; }
+td.name { overflow-wrap: anywhere; }
+.hist { display: flex; align-items: center; gap: 10px; }
+.hist input[type=range] { flex: 1; min-width: 0; accent-color: var(--accent); }
+ul.ev { margin: 0; padding-left: 18px; font-size: 14px; }
+ol.how { margin: 0; padding-left: 20px; }
+code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top">
+      <h1 data-en="Land Grab Map">땅따먹기 지도</h1>
+      <div class="day" id="day">불러오는 중</div>
+      <button type="button" id="lang" class="lang">English</button>
+    </div>
+    <div class="status">
+      <div class="tile"><div class="k" data-en="Today's direction">오늘 방향</div><div class="v accent" id="dir">-</div></div>
+      <div class="tile"><div class="k" id="deadK">참여 마감까지</div><div class="v" id="dead">-</div></div>
+      <div class="tile"><div class="k" data-en="Landowners">땅 주인</div><div class="v" id="owners">-</div></div>
+      <div class="tile"><div class="k" data-en="Filled squares">채워진 칸</div><div class="v" id="filled">-</div></div>
+    </div>
+  </header>
+
+  <form class="search" id="searchForm">
+    <input id="q" type="search" placeholder="인스타 아이디로 내 땅 찾기" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="아이디 검색">
+    <button class="primary" type="submit" id="go" data-en="Find">찾기</button>
+    <button type="button" id="clear" data-en="All">전체</button>
+  </form>
+  <div class="msg" id="msg" role="status"></div>
+
+  <div class="mapbox">
+    <canvas id="map" width="800" height="800" aria-label="100×100 땅 지도"></canvas>
+    <div class="zoom">
+      <button type="button" id="zin" aria-label="확대">+</button>
+      <button type="button" id="zout" aria-label="축소">−</button>
+      <button type="button" id="zfit" aria-label="전체 보기">⤢</button>
+    </div>
+    <div class="legend"><span data-en='<i class="cave"></i>Cave'><i class="cave"></i>동굴</span><span data-en='<i class="vault"></i>Vault'><i class="vault"></i>금고</span></div>
+  </div>
+
+  <section class="card" id="info">
+    <h2 id="infoT" data-en="Tap a square">칸을 눌러보세요</h2>
+    <div class="facts" id="infoF" data-en="Tap a square on the map to see its owner and coordinates. Zoom with the buttons at the top right or with two fingers.">지도의 칸을 누르면 주인과 좌표가 나와요. 확대는 오른쪽 위 버튼이나 두 손가락으로 해요.</div>
+    <div class="patches" id="infoP"></div>
+    <div class="warn" id="infoW" hidden></div>
+  </section>
+
+  <section class="card">
+    <h2 data-en="Map by day">날짜별 지도</h2>
+    <div class="hist">
+      <input type="range" id="hday" min="0" max="0" value="0" aria-label="날짜 선택">
+      <span id="hlabel" class="day">-</span>
+    </div>
+    <ul class="ev" id="events"></ul>
+  </section>
+
+  <section class="card">
+    <h2 data-en="Ranking">순위</h2>
+    <table>
+      <thead><tr><th class="n" data-en="Rank">순위</th><th data-en="ID">아이디</th><th class="n" data-en="Land">땅</th><th class="n" data-en="Streak">연속 참여</th></tr></thead>
+      <tbody id="rank"></tbody>
+    </table>
+    <button type="button" id="more" hidden data-en="Show more">더 보기</button>
+    <div class="note" id="rankNote"></div>
+  </section>
+
+  <section class="card">
+    <h2 data-en="How to play">참여 방법</h2>
+    <ol class="how">
+      <li data-en="New here? Comment the across and down numbers of an empty square on the video. e.g. <code>34, 56</code>">처음이면 영상 댓글에 원하는 빈칸의 가로, 세로 번호를 적어요. 예: <code>34, 56</code></li>
+      <li data-en="Once you have land, check the day's direction and comment one number from 1 to 10. e.g. <code>7</code>">땅이 생기면 매일 그날 방향을 보고 1~10 중 숫자 하나를 댓글로 적어요. 예: <code>7</code></li>
+      <li data-en="Your whole edge on that side grows by that number. If lands overlap, the smaller one takes the squares.">그 방향 가장자리 전체가 숫자만큼 넓어져요. 겹치면 땅이 작은 사람이 가져가요.</li>
+      <li data-en="If your land is split, add the letter of the piece to keep with your next number. e.g. <code>7 B</code>">땅이 갈라지면 다음 날 숫자와 함께 남길 조각 글자를 적어요. 예: <code>7 B</code></li>
+    </ol>
+    <div class="note" data-en="A new video goes up every day at 8 PM KST, and you can play until 6 PM KST the next day. Only your first comment counts.">영상은 매일 저녁 8시에 올라오고, 참여는 다음 날 저녁 6시까지예요. 한 사람당 첫 댓글만 인정돼요.</div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var N = 100, PAGE = 20;
+  var LANG = 'ko';
+  try { LANG = localStorage.getItem('ddang-lang') || ((navigator.language || 'ko').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en'); } catch (e) { LANG = (navigator.language || 'ko').toLowerCase().indexOf('ko') === 0 ? 'ko' : 'en'; }
+  if (LANG !== 'en') LANG = 'ko';
+  function L(ko, en) { return LANG === 'en' ? en : ko; }
+  var DIR = { ko: { U: '위 ↑', D: '아래 ↓', L: '왼쪽 ←', R: '오른쪽 →' }, en: { U: 'Up ↑', D: 'Down ↓', L: 'Left ←', R: 'Right →' } };
+  var PATCH = {
+    landlord: function (l) { return L('지주 ' + l * 100 + '칸', 'Landlord ' + l * 100); },
+    streak: function (l) { return L('개근 ' + l + '일', l + '-day streak'); },
+    giantkiller: function () { return L('자이언트 킬러', 'Giant Killer'); },
+    cutter: function () { return L('허리 끊기', 'Splitter'); },
+    pioneer: function () { return L('개척자', 'Pioneer'); },
+    caver: function () { return L('동굴 탐험가', 'Cave Explorer'); }
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var cv = $('map'), ctx = cv.getContext('2d');
+  var off = document.createElement('canvas'); off.width = N; off.height = N;
+  var octx = off.getContext('2d');
+
+  var state = null, grid = null, viewDay = 0, selected = -1, shown = PAGE;
+  var view = { s: 1, x: 0, y: 0 }; // s: 배율, x,y: 왼쪽 위 칸 좌표
+  var byId = {}, ranked = [];
+
+  function decode(str) {
+    var g = new Int32Array(N * N).fill(-1), p = 0;
+    if (!str) return g;
+    str.split(' ').forEach(function (tok) {
+      var a = tok.split(':'), id = a[0] === '-' ? -1 : +a[0], c = +a[1];
+      g.fill(id, p, p + c); p += c;
+    });
+    return g;
+  }
+  function hsl(h, s, l) {
+    s /= 100; l /= 100;
+    var k = function (n) { return (n + h / 30) % 12; }, a = s * Math.min(l, 1 - l);
+    var f = function (n) { return l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); };
+    return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)];
+  }
+  function colorOf(id) { return hsl((id * 137.508) % 360, 55 + (id * 7 % 3) * 12, 44 + (id * 5 % 4) * 7); }
+  function vaultsAt(d) {
+    var sp = state.specials || { vaults: [] };
+    if (d === state.day) return sp.vaults;
+    var h = state.history.filter(function (x) { return x.day === d; })[0];
+    if (h) return h.vaults || sp.vaults;
+    var all = sp.vaults.slice(); // 시작 전: 지금 남은 금고 + 그동안 열린 금고
+    state.history.forEach(function (x) { x.events.forEach(function (e) { if (e.type === 'vault') all.push((e.at[1] - 1) * N + e.at[0] - 1); }); });
+    return all;
+  }
+  function specialAt(i) {
+    if (!state) return null;
+    if (vaultsAt(viewDay).indexOf(i) >= 0) return L('금고', 'Vault');
+    var cs = (state.specials || { caves: [] }).caves;
+    for (var k = 0; k < cs.length; k++) if ((cs[k].a === i || cs[k].b === i) && !(cs[k].used && cs[k].used <= viewDay)) return L('동굴', 'Cave');
+    return null;
+  }
+  function token(name) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    var m = v.match(/^#([0-9a-f]{6})$/i);
+    if (!m) return [128, 128, 128];
+    var n = parseInt(m[1], 16);
+    return [n >> 16, (n >> 8) & 255, n & 255];
+  }
+  function css(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
+
+  function paintOff() {
+    var img = octx.createImageData(N, N), d = img.data, empty = token('--empty');
+    for (var i = 0; i < N * N; i++) {
+      var o = grid[i], c = o < 0 ? empty : colorOf(o);
+      if (selected >= 0 && o !== selected) c = [(c[0] + empty[0] * 3) / 4, (c[1] + empty[1] * 3) / 4, (c[2] + empty[2] * 3) / 4];
+      d[i * 4] = c[0]; d[i * 4 + 1] = c[1]; d[i * 4 + 2] = c[2]; d[i * 4 + 3] = 255;
+    }
+    octx.putImageData(img, 0, 0);
+  }
+  function resize() {
+    var r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 3);
+    var px = Math.max(200, Math.round(r.width * dpr));
+    if (cv.width !== px) { cv.width = px; cv.height = px; }
+  }
+  function draw() {
+    if (!grid) return;
+    resize();
+    var W = cv.width, cell = W / N * view.s;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = css(token('--empty')); ctx.fillRect(0, 0, W, W);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(off, -view.x * cell, -view.y * cell, N * cell, N * cell);
+    var x0 = Math.max(0, Math.floor(view.x)), y0 = Math.max(0, Math.floor(view.y));
+    var x1 = Math.min(N, Math.ceil(view.x + N / view.s)), y1 = Math.min(N, Math.ceil(view.y + N / view.s));
+    if (cell >= 5) {
+      ctx.strokeStyle = css(token('--panel')); ctx.lineWidth = Math.max(1, cell / 14); ctx.beginPath();
+      for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) {
+        var o = grid[y * N + x];
+        if (x + 1 < N && grid[y * N + x + 1] !== o) { ctx.moveTo((x + 1 - view.x) * cell, (y - view.y) * cell); ctx.lineTo((x + 1 - view.x) * cell, (y + 1 - view.y) * cell); }
+        if (y + 1 < N && grid[(y + 1) * N + x] !== o) { ctx.moveTo((x - view.x) * cell, (y + 1 - view.y) * cell); ctx.lineTo((x + 1 - view.x) * cell, (y + 1 - view.y) * cell); }
+      }
+      ctx.stroke();
+    }
+    // 특수 칸: 동굴은 검은 원, 금고는 주황 마름모
+    var dpr = W / cv.getBoundingClientRect().width, r = Math.max(cell * 0.42, 4.5 * dpr);
+    var ink = css(token('--ink')), panel = css(token('--panel')), accent = css(token('--accent'));
+    var mark = function (i, kind) {
+      var cx = (i % N + 0.5 - view.x) * cell, cy = (Math.floor(i / N) + 0.5 - view.y) * cell;
+      if (cx < -r || cy < -r || cx > W + r || cy > W + r) return;
+      ctx.beginPath();
+      if (kind === 'cave') ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      else { ctx.moveTo(cx, cy - r * 1.2); ctx.lineTo(cx + r * 1.2, cy); ctx.lineTo(cx, cy + r * 1.2); ctx.lineTo(cx - r * 1.2, cy); ctx.closePath(); }
+      ctx.lineWidth = 3.2 * dpr; ctx.strokeStyle = ink; ctx.stroke();
+      ctx.lineWidth = 1.6 * dpr; ctx.strokeStyle = panel; ctx.stroke();
+      ctx.fillStyle = kind === 'cave' ? ink : accent; ctx.fill();
+    };
+    ((state.specials || {}).caves || []).forEach(function (c) { if (c.used && c.used <= viewDay) return; mark(c.a, 'cave'); mark(c.b, 'cave'); });
+    vaultsAt(viewDay).forEach(function (i) { mark(i, 'vault'); });
+    // 갈라진 조각 글자 (최신 날짜에서 선택한 사람만)
+    var p = byId[selected];
+    if (p && p.pending && viewDay === state.day) {
+      ctx.font = '600 ' + Math.max(14, cell * 1.6) + 'px ' + getComputedStyle(document.body).fontFamily;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      p.pending.pieces.forEach(function (pc) {
+        var c = pc.cells[Math.floor(pc.cells.length / 2)], cx = (c % N + 0.5 - view.x) * cell, cy = (Math.floor(c / N) + 0.5 - view.y) * cell;
+        ctx.lineWidth = 4; ctx.strokeStyle = css(token('--panel')); ctx.strokeText(pc.label, cx, cy);
+        ctx.fillStyle = css(token('--ink')); ctx.fillText(pc.label, cx, cy);
+      });
+    }
+    cv.style.touchAction = view.s > 1.01 ? 'none' : 'pan-y';
+  }
+  function clampView() {
+    view.s = Math.max(1, Math.min(25, view.s));
+    var span = N / view.s;
+    view.x = Math.max(0, Math.min(N - span, view.x));
+    view.y = Math.max(0, Math.min(N - span, view.y));
+  }
+  function zoomAt(f, cx, cy) { // cx, cy: 0..1 캔버스 비율
+    var span = N / view.s, wx = view.x + cx * span, wy = view.y + cy * span;
+    view.s *= f; clampView();
+    span = N / view.s; view.x = wx - cx * span; view.y = wy - cy * span; clampView(); draw();
+  }
+  function focusPlayer(id) {
+    var minX = N, minY = N, maxX = -1, maxY = -1;
+    for (var i = 0; i < N * N; i++) if (grid[i] === id) { var x = i % N, y = Math.floor(i / N); minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+    if (maxX < 0) return false;
+    var w = Math.max(maxX - minX + 1, maxY - minY + 1) + 12;
+    view.s = N / Math.min(N, w);
+    var span = N / view.s;
+    view.x = (minX + maxX + 1) / 2 - span / 2; view.y = (minY + maxY + 1) / 2 - span / 2;
+    clampView();
+    return true;
+  }
+
+  function txt(el, s) { el.textContent = s; }
+  function fmt(n) { return n.toLocaleString(LANG === 'en' ? 'en-US' : 'ko-KR'); }
+
+  function showPlayer(p, cell) {
+    var h = $('infoT'); h.textContent = '';
+    var sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = css(colorOf(p.id));
+    h.appendChild(sw); h.appendChild(document.createTextNode(p.name));
+    var rank = ranked.indexOf(p) + 1, f = $('infoF'); f.textContent = '';
+    var facts = [];
+    if (cell) facts.push([L('좌표', 'Square'), cell]);
+    facts.push([L('땅', 'Land'), fmt(p.size) + L('칸', ' squares')]);
+    if (rank && p.size > 0) facts.push([L('순위', 'Rank'), L(rank + '위', '#' + rank)]);
+    facts.push([L('연속 참여', 'Streak'), L(p.streak + '일', p.streak + (p.streak === 1 ? ' day' : ' days'))], [L('뺏은 칸', 'Taken'), fmt(p.stolen)], [L('잃은 칸', 'Lost'), fmt(p.lost)], [L('참가', 'Joined'), L(p.joinedDay + '일차', 'Day ' + p.joinedDay)]);
+    facts.forEach(function (a) { var s = document.createElement('span'); s.appendChild(document.createTextNode(a[0] + ' ')); var b = document.createElement('b'); b.textContent = a[1]; s.appendChild(b); f.appendChild(s); });
+    var pp = $('infoP'); pp.textContent = '';
+    p.patches.forEach(function (pt) { var s = document.createElement('span'); s.className = 'patch'; s.textContent = PATCH[pt.key] ? PATCH[pt.key](pt.level) : pt.key; pp.appendChild(s); });
+    var w = $('infoW');
+    if (p.pending) {
+      w.hidden = false;
+      txt(w, L('땅이 갈라졌어요. 다음 댓글에 숫자와 함께 남길 조각 글자를 적어주세요. ' + p.pending.pieces.map(function (c) { return c.label + ' ' + c.size + '칸'; }).join(', ') + '. 안 적으면 A가 남아요.', 'Your land was split. In your next comment, add the letter of the piece to keep with your number. ' + p.pending.pieces.map(function (c) { return c.label + ': ' + c.size + ' squares'; }).join(', ') + '. If you add no letter, A is kept.'));
+    } else if (p.size === 0) {
+      w.hidden = false; txt(w, L('지금은 땅이 없어요. 빈칸을 골라 다시 참가할 수 있어요.', 'You have no land right now. Pick an empty square to join again.'));
+    } else if (p.absent >= 3) {
+      w.hidden = false; txt(w, L('연속 ' + p.absent + '일 불참 중이에요. 4일째부터는 겹치면 크기와 상관없이 뺏겨요.', 'Absent ' + p.absent + ' days in a row. From the 4th day, any overlap takes your squares regardless of size.'));
+    } else { w.hidden = true; }
+  }
+  function showCell(x, y) {
+    var o = grid[y * N + x], coord = L('가로 ' + (x + 1) + ', 세로 ' + (y + 1), 'Across ' + (x + 1) + ', Down ' + (y + 1)), spc = specialAt(y * N + x);
+    if (spc) coord = spc + ' · ' + coord;
+    if (spc && (o < 0 || !byId[o])) {
+      txt($('infoT'), spc); txt($('infoF'), L('가로 ' + (x + 1) + ', 세로 ' + (y + 1) + '. 아직 주인이 없어요.', 'Across ' + (x + 1) + ', Down ' + (y + 1) + '. No owner yet.'));
+      $('infoP').textContent = ''; $('infoW').hidden = true; return;
+    }
+    if (o < 0 || !byId[o]) {
+      txt($('infoT'), L('빈칸', 'Empty square')); txt($('infoF'), L(coord + '. 아직 주인이 없어요. 처음 참가하는 사람은 댓글에 ' + (x + 1) + ', ' + (y + 1) + ' 을 적으면 이 칸에서 시작해요.', coord + '. No owner yet. New players can start here by commenting ' + (x + 1) + ', ' + (y + 1) + '.'));
+      $('infoP').textContent = ''; $('infoW').hidden = true; return;
+    }
+    showPlayer(byId[o], coord);
+  }
+  function select(id, focus) {
+    selected = id; paintOff();
+    if (id >= 0 && focus) focusPlayer(id);
+    draw(); renderRank();
+    if (id >= 0 && byId[id]) showPlayer(byId[id]);
+  }
+
+  function renderRank() {
+    var tb = $('rank'); tb.textContent = '';
+    ranked.slice(0, shown).forEach(function (p, i) {
+      var tr = document.createElement('tr'); tr.className = 'row' + (p.id === selected ? ' sel' : ''); tr.tabIndex = 0;
+      var c = [String(i + 1), null, fmt(p.size), p.streak + L('일', 'd')];
+      c.forEach(function (v, k) {
+        var td = document.createElement('td');
+        if (k === 1) { td.className = 'name'; var sw = document.createElement('span'); sw.className = 'sw'; sw.style.background = css(colorOf(p.id)); td.appendChild(sw); td.appendChild(document.createTextNode(p.name)); }
+        else { td.className = 'n'; td.textContent = v; }
+        tr.appendChild(td);
+      });
+      var pick = function () { setDay(state.day); select(p.id, true); cv.scrollIntoView({ block: 'center' }); };
+      tr.addEventListener('click', pick);
+      tr.addEventListener('keydown', function (e) { if (e.key === 'Enter') pick(); });
+      tb.appendChild(tr);
+    });
+    $('more').hidden = shown >= ranked.length;
+    txt($('rankNote'), ranked.length ? L('땅이 있는 ' + ranked.length + '명 중 ' + Math.min(shown, ranked.length) + '명을 보여줘요. 줄을 누르면 지도에서 찾아가요.', 'Showing ' + Math.min(shown, ranked.length) + ' of ' + ranked.length + ' landowners. Tap a row to find them on the map.') : L('아직 참가자가 없어요. 첫 영상 댓글에 원하는 칸을 적으면 여기에 올라와요.', 'No players yet. Comment a square on the first video to appear here.'));
+  }
+
+  function nameOf(id) { return id === null || id === undefined || !byId[id] ? L('빈 땅', 'empty land') : byId[id].name; }
+  function renderEvents() {
+    var ul = $('events'); ul.textContent = '';
+    var h = state.history.filter(function (d) { return d.day === viewDay; })[0];
+    var lines = [];
+    if (!h) { lines.push(state.day === 0 ? L('아직 첫 판 전이에요.', 'The first round has not started yet.') : L('시작 전 빈 판이에요.', 'The empty board before the start.')); }
+    else {
+      lines.push(L('방향 ' + DIR[LANG][h.direction] + ' · 참여 ' + h.summary.participants + '명 · 새로 참가 ' + h.summary.joins + '명', 'Direction ' + DIR[LANG][h.direction] + ' · ' + h.summary.participants + ' played · ' + h.summary.joins + ' new'));
+      var caps = h.events.filter(function (e) { return e.type === 'capture'; }).sort(function (a, b) { return b.cells - a.cells; }).slice(0, 5);
+      caps.forEach(function (e) { lines.push(L(nameOf(e.winner) + ' 님이 ' + nameOf(e.loser) + ' 님의 땅 ' + e.cells + '칸을 가져갔어요.', nameOf(e.winner) + ' took ' + e.cells + ' squares from ' + nameOf(e.loser) + '.')); });
+      h.events.filter(function (e) { return e.type === 'vault'; }).forEach(function (e) { lines.push(L(nameOf(e.player) + ' 님이 금고를 열어 ' + e.cells + '칸을 얻었어요.', nameOf(e.player) + ' opened a vault and got ' + e.cells + ' squares.')); });
+      h.events.filter(function (e) { return e.type === 'cave' && e.linked; }).forEach(function (e) { lines.push(L(nameOf(e.player) + ' 님이 동굴을 지나 (' + e.to[0] + ', ' + e.to[1] + ')에 나타났어요.', nameOf(e.player) + ' went through a cave and appeared at (' + e.to[0] + ', ' + e.to[1] + ').')); });
+      h.events.filter(function (e) { return e.type === 'split'; }).slice(0, 5).forEach(function (e) { lines.push(L(nameOf(e.player) + ' 님의 땅이 ' + e.pieces.length + '조각으로 갈라졌어요. 가른 사람은 ' + nameOf(e.cutter) + ' 님.', nameOf(e.cutter) + ' split the land of ' + nameOf(e.player) + ' into ' + e.pieces.length + ' pieces.')); });
+      h.events.filter(function (e) { return e.type === 'transfer'; }).slice(0, 5).forEach(function (e) { lines.push(L(nameOf(e.from) + ' 님이 버린 조각 ' + e.cells + '칸이 ' + nameOf(e.to) + ' 님에게 넘어갔어요.', 'A piece of ' + e.cells + ' squares dropped by ' + nameOf(e.from) + ' went to ' + nameOf(e.to) + '.')); });
+    }
+    lines.forEach(function (s) { var li = document.createElement('li'); li.textContent = s; ul.appendChild(li); });
+  }
+  function setDay(d) {
+    viewDay = d; $('hday').value = d;
+    var h = state.history.filter(function (x) { return x.day === d; })[0];
+    grid = d === state.day ? decode(state.grid) : decode(h ? h.grid : '');
+    txt($('hlabel'), d === 0 ? L('시작 전', 'Before start') : L(d + '일차' + (d === state.day ? ' (최신)' : ''), 'Day ' + d + (d === state.day ? ' (latest)' : '')));
+    paintOff(); draw(); renderEvents();
+  }
+
+  function tick() {
+    var k = new Date(Date.now() + 9 * 3600 * 1000); // 한국 시간
+    var h = k.getUTCHours(), m = k.getUTCMinutes(), s = k.getUTCSeconds();
+    if (h >= 18 && h < 20) {
+      txt($('deadK'), L('오늘 참여', 'Today')); txt($('dead'), L('마감 · 8시에 새 영상', 'Closed · new video 8 PM KST'));
+    } else {
+      var left = ((h >= 20 ? 42 : 18) - h) * 3600 - m * 60 - s;
+      var hh = Math.floor(left / 3600), mm = Math.floor(left % 3600 / 60), ss = left % 60;
+      txt($('deadK'), L('참여 마감까지', 'Closes in')); txt($('dead'), hh + ':' + ('0' + mm).slice(-2) + ':' + ('0' + ss).slice(-2));
+    }
+  }
+
+  function boot(st) {
+    state = st; byId = {};
+    st.players.forEach(function (p) { byId[p.id] = p; });
+    ranked = st.players.filter(function (p) { return p.size > 0; }).sort(function (a, b) { return b.size - a.size || a.id - b.id; });
+    txt($('day'), st.day === 0 ? L('첫 판 준비 중', 'Starting soon') : L(st.day + '일차 결과', 'Day ' + st.day + ' results'));
+    txt($('dir'), st.nextDirection ? DIR[LANG][st.nextDirection] : L('발표 전', 'Not announced'));
+    txt($('owners'), fmt(ranked.length) + L('명', ''));
+    var filled = ranked.reduce(function (a, p) { return a + p.size; }, 0);
+    txt($('filled'), fmt(filled) + ' / ' + fmt(N * N));
+    $('hday').max = st.day;
+    setDay(st.day); renderRank();
+    if (st.day === 0) txt($('msg'), L('아직 참가자가 없어요. 빈칸을 눌러 좌표를 확인해 보세요.', 'No players yet. Tap an empty square to see its coordinates.'));
+  }
+
+  // 조작
+  $('searchForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (!state) return;
+    var q = $('q').value.trim().replace(/^@/, '').toLowerCase();
+    if (!q) return;
+    var p = state.players.filter(function (x) { return x.name === q; })[0] || state.players.filter(function (x) { return x.name.indexOf(q) === 0; })[0];
+    if (!p) { txt($('msg'), L('"' + q + '" 아이디를 찾지 못했어요. 인스타 아이디를 정확히 적었는지 확인해 주세요.', '"' + q + '" was not found. Check the Instagram ID.')); return; }
+    txt($('msg'), p.size > 0 ? L(p.name + ' 님의 땅을 표시했어요.', p.name + ' is highlighted on the map.') : L(p.name + ' 님은 지금 땅이 없어요.', p.name + ' has no land right now.'));
+    setDay(state.day); select(p.id, true);
+  });
+  $('clear').addEventListener('click', function () { $('q').value = ''; txt($('msg'), ''); view = { s: 1, x: 0, y: 0 }; select(-1, false); });
+  $('zin').addEventListener('click', function () { zoomAt(1.8, 0.5, 0.5); });
+  $('zout').addEventListener('click', function () { zoomAt(1 / 1.8, 0.5, 0.5); });
+  $('zfit').addEventListener('click', function () { view = { s: 1, x: 0, y: 0 }; draw(); });
+  $('more').addEventListener('click', function () { shown += PAGE; renderRank(); });
+  $('hday').addEventListener('input', function () { if (state) setDay(+this.value); });
+  cv.addEventListener('wheel', function (e) {
+    e.preventDefault();
+    var r = cv.getBoundingClientRect();
+    zoomAt(e.deltaY < 0 ? 1.25 : 0.8, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+  }, { passive: false });
+
+  var pts = {}, moved = 0, pinch = 0;
+  function dist() { var k = Object.keys(pts); return Math.hypot(pts[k[0]].x - pts[k[1]].x, pts[k[0]].y - pts[k[1]].y); }
+  cv.addEventListener('pointerdown', function (e) {
+    pts[e.pointerId] = { x: e.clientX, y: e.clientY }; moved = Object.keys(pts).length > 1 ? 99 : 0;
+    if (Object.keys(pts).length === 2) pinch = dist();
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  cv.addEventListener('pointermove', function (e) {
+    if (!pts[e.pointerId]) return;
+    var r = cv.getBoundingClientRect(), prev = pts[e.pointerId], n = Object.keys(pts).length;
+    var dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+    pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+    if (n === 2) {
+      var d = dist(), k = Object.keys(pts);
+      var cx = ((pts[k[0]].x + pts[k[1]].x) / 2 - r.left) / r.width, cy = ((pts[k[0]].y + pts[k[1]].y) / 2 - r.top) / r.height;
+      if (pinch > 0) zoomAt(d / pinch, cx, cy);
+      pinch = d;
+    } else if (n === 1 && view.s > 1.01) {
+      moved += Math.abs(dx) + Math.abs(dy);
+      var span = N / view.s; view.x -= dx / r.width * span; view.y -= dy / r.height * span; clampView(); draw();
+    } else { moved += Math.abs(dx) + Math.abs(dy); }
+  });
+  function up(e) {
+    if (!pts[e.pointerId]) return;
+    var n = Object.keys(pts).length; delete pts[e.pointerId]; pinch = 0;
+    if (e.type === 'pointerup' && n === 1 && moved < 8 && grid) {
+      var r = cv.getBoundingClientRect(), span = N / view.s;
+      var x = Math.floor(view.x + (e.clientX - r.left) / r.width * span), y = Math.floor(view.y + (e.clientY - r.top) / r.height * span);
+      if (x >= 0 && x < N && y >= 0 && y < N) showCell(x, y);
+    }
+  }
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  window.addEventListener('resize', draw);
+  if (window.matchMedia) { var mq = window.matchMedia('(prefers-color-scheme: dark)'); if (mq.addEventListener) mq.addEventListener('change', function () { if (grid) { paintOff(); draw(); } }); }
+  new MutationObserver(function () { if (grid) { paintOff(); draw(); } }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  function applyStatic() {
+    document.documentElement.lang = LANG;
+    var els = document.querySelectorAll('[data-en]');
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.getAttribute('data-ko') === null) el.setAttribute('data-ko', el.innerHTML);
+      el.innerHTML = LANG === 'en' ? el.getAttribute('data-en') : el.getAttribute('data-ko');
+    }
+    $('q').placeholder = L('인스타 아이디로 내 땅 찾기', 'Find my land by Instagram ID');
+    $('lang').textContent = L('English', '한국어');
+    if (!state) txt($('day'), L('불러오는 중', 'Loading'));
+  }
+  $('lang').addEventListener('click', function () {
+    LANG = LANG === 'en' ? 'ko' : 'en';
+    try { localStorage.setItem('ddang-lang', LANG); } catch (e) {}
+    applyStatic(); tick(); txt($('msg'), '');
+    if (state) { selected = -1; boot(state); }
+  });
+  applyStatic();
+  tick(); setInterval(tick, 1000);
+  var timer = setTimeout(function () { if (!state) txt($('msg'), L('지도를 불러오지 못했어요. 잠시 뒤 새로 고쳐 주세요.', 'Could not load the map. Please refresh in a moment.')); }, 10000);
+  fetch('state.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(function (st) { clearTimeout(timer); boot(st); })
+    .catch(function () { clearTimeout(timer); txt($('day'), L('불러오기 실패', 'Load failed')); txt($('msg'), L('지도를 불러오지 못했어요. 잠시 뒤 새로 고쳐 주세요.', 'Could not load the map. Please refresh in a moment.')); });
+})();
+</script>
+</body>
+</html>
