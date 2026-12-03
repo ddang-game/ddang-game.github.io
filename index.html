@@ -377,7 +377,7 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
     var lines = [];
     if (!h) { lines.push(state.day === 0 ? L('아직 첫 판 전이에요.', 'The first round has not started yet.') : L('시작 전 빈 판이에요.', 'The empty board before the start.')); }
     else {
-      lines.push(L('방향 ' + DIR[LANG][h.direction] + ' · 참여 ' + h.summary.participants + '명 · 새로 참가 ' + h.summary.joins + '명', 'Direction ' + DIR[LANG][h.direction] + ' · ' + h.summary.participants + ' played · ' + h.summary.joins + ' new'));
+      lines.push(L('방향 ' + (DIR[LANG][h.direction] || L('없음', 'none')) + ' · 참여 ' + h.summary.participants + '명 · 새로 참가 ' + h.summary.joins + '명', 'Direction ' + (DIR[LANG][h.direction] || L('없음', 'none')) + ' · ' + h.summary.participants + ' played · ' + h.summary.joins + ' new'));
       var caps = h.events.filter(function (e) { return e.type === 'capture'; }).sort(function (a, b) { return b.cells - a.cells; }).slice(0, 5);
       caps.forEach(function (e) { lines.push(L(nameOf(e.winner) + ' 님이 ' + nameOf(e.loser) + ' 님의 땅 ' + e.cells + '칸을 가져갔어요.', nameOf(e.winner) + ' took ' + e.cells + ' squares from ' + nameOf(e.loser) + '.')); });
       h.events.filter(function (e) { return e.type === 'vault'; }).forEach(function (e) { lines.push(L(nameOf(e.player) + ' 님이 금고를 열어 ' + e.cells + '칸을 얻었어요.', nameOf(e.player) + ' opened a vault and got ' + e.cells + ' squares.')); });
