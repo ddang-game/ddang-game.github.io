@@ -222,8 +222,9 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
     return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)];
   }
   function colorOf(id) { return hsl((id * 137.508) % 360, 55 + (id * 7 % 3) * 12, 44 + (id * 5 % 4) * 7); }
+  function pvStep() { return state && state.preview && viewDay === state.day ? 1 : 0; } // 예상 지도는 다음 일차 기준
   function vaultsAt(d) {
-    var sp = state.specials || { vaults: [] };
+    var sp = (d === state.day ? state.specials : (state.specialsBase || state.specials)) || { vaults: [] };
     if (d === state.day) return sp.vaults;
     var h = state.history.filter(function (x) { return x.day === d; })[0];
     if (h) return h.vaults || sp.vaults;
@@ -235,7 +236,7 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
     if (!state) return null;
     if (vaultsAt(viewDay).indexOf(i) >= 0) return L('금고', 'Vault');
     var cs = (state.specials || { caves: [] }).caves;
-    for (var k = 0; k < cs.length; k++) if ((cs[k].a === i || cs[k].b === i) && !(cs[k].used && cs[k].used <= viewDay)) return L('동굴', 'Cave');
+    for (var k = 0; k < cs.length; k++) if ((cs[k].a === i || cs[k].b === i) && !(cs[k].used && cs[k].used <= viewDay + pvStep())) return L('동굴', 'Cave');
     return null;
   }
   function token(name) {
@@ -293,7 +294,7 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
       ctx.lineWidth = 1.6 * dpr; ctx.strokeStyle = panel; ctx.stroke();
       ctx.fillStyle = kind === 'cave' ? ink : accent; ctx.fill();
     };
-    ((state.specials || {}).caves || []).forEach(function (c) { if (c.used && c.used <= viewDay) return; mark(c.a, 'cave'); mark(c.b, 'cave'); });
+    ((state.specials || {}).caves || []).forEach(function (c) { if (c.used && c.used <= viewDay + pvStep()) return; mark(c.a, 'cave'); mark(c.b, 'cave'); });
     vaultsAt(viewDay).forEach(function (i) { mark(i, 'vault'); });
     // 갈라진 조각 글자 (최신 날짜에서 선택한 사람만)
     var p = byId[selected];
@@ -404,9 +405,11 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
     var ul = $('events'); ul.textContent = '';
     var h = state.history.filter(function (d) { return d.day === viewDay; })[0];
     var lines = [], liveN = viewDay === state.day ? (state.liveCells || []).length : 0;
-    if (liveN) lines.push(L('오늘 새로 참가 ' + liveN + '명 · 넓히기는 저녁 6시에 계산해요.', liveN + ' joined today · expansion is calculated at 6 PM KST.'));
+    if (viewDay === state.day && state.preview) lines.push(L('지금까지 달린 댓글로 계산한 예상 지도예요. 저녁 6시에 확정돼요. 댓글이 더 달리면 바뀔 수 있어요.', 'This is a live preview from the comments so far. It becomes final at 6 PM KST and may change as more comments come in.'));
+    if (liveN) lines.push(state.preview ? L('오늘 새로 참가 ' + liveN + '명', liveN + ' joined today') : L('오늘 새로 참가 ' + liveN + '명 · 넓히기는 저녁 6시에 계산해요.', liveN + ' joined today · expansion is calculated at 6 PM KST.'));
     if (!h && liveN) { /* 참가자가 있으면 빈 판 안내는 생략 */ }
     else if (!h) { lines.push(state.day === 0 ? L('아직 첫 판 전이에요.', 'The first round has not started yet.') : L('시작 전 빈 판이에요.', 'The empty board before the start.')); }
+    if (h && viewDay === state.day && state.preview) lines.push(L('아래는 ' + state.day + '일차 확정 결과예요.', 'Below: the final results of day ' + state.day + '.'));
     else {
       lines.push(L('방향 ' + (DIR[LANG][h.direction] || L('없음', 'none')) + ' · 참여 ' + h.summary.participants + '명 · 새로 참가 ' + h.summary.joins + '명', 'Direction ' + (DIR[LANG][h.direction] || L('없음', 'none')) + ' · ' + h.summary.participants + ' played · ' + h.summary.joins + ' new'));
       var caps = h.events.filter(function (e) { return e.type === 'capture'; }).sort(function (a, b) { return b.cells - a.cells; }).slice(0, 5);
@@ -423,7 +426,7 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
     var h = state.history.filter(function (x) { return x.day === d; })[0];
     grid = d === state.day ? decode(state.grid) : decode(h ? h.grid : '');
     if (d === state.day) (state.liveCells || []).forEach(function (c) { if (grid[c[0]] < 0) grid[c[0]] = c[1]; });
-    txt($('hlabel'), d === 0 ? ((state.liveCells || []).length ? L('첫 판 참가 중', 'Round 1 joining') : L('시작 전', 'Before start')) : L(d + '일차' + (d === state.day ? ' (최신)' : ''), 'Day ' + d + (d === state.day ? ' (latest)' : '')));
+    txt($('hlabel'), d === 0 ? ((state.liveCells || []).length ? L('첫 판 참가 중', 'Round 1 joining') : L('시작 전', 'Before start')) : (d === state.day && state.preview ? L((d + 1) + '일차 예상 (6시 확정)', 'Day ' + (d + 1) + ' preview (final at 6 PM)') : L(d + '일차' + (d === state.day ? ' (최신)' : ''), 'Day ' + d + (d === state.day ? ' (latest)' : ''))));
     paintOff(); draw(); renderEvents();
   }
 
@@ -444,7 +447,7 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
     st.players.forEach(function (p) { byId[p.id] = p; });
     ranked = st.players.filter(function (p) { return p.size > 0; }).sort(function (a, b) { return b.size - a.size || a.id - b.id; });
     var liveN = (st.liveCells || []).length;
-    txt($('day'), st.day === 0 ? (liveN ? L('첫 판 참가 받는 중', 'Round 1 is open') : L('첫 판 준비 중', 'Starting soon')) : L(st.day + '일차 결과', 'Day ' + st.day + ' results'));
+    txt($('day'), st.day === 0 ? (liveN ? L('첫 판 참가 받는 중', 'Round 1 is open') : L('첫 판 준비 중', 'Starting soon')) : (st.preview ? L((st.day + 1) + '일차 진행 중 · 예상 지도', 'Day ' + (st.day + 1) + ' in progress · live preview') : L(st.day + '일차 결과', 'Day ' + st.day + ' results')));
     txt($('dir'), st.nextDirection ? DIR[LANG][st.nextDirection] : L('발표 전', 'Not announced'));
     txt($('owners'), fmt(ranked.length) + L('명', ''));
     var filled = ranked.reduce(function (a, p) { return a + p.size; }, 0);
@@ -473,12 +476,27 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
       }
       st.liveCells.push([(y - 1) * N + x - 1, p.id]);
     });
+    var pv = live.preview;
+    if (pv && typeof pv.grid === 'string' && Array.isArray(pv.players)) {
+      // 지금까지 댓글로 계산한 예상 지도 (저녁 6시 확정 전)
+      var byId2 = {};
+      st.players.forEach(function (p) { byId2[p.id] = p; });
+      pv.players.forEach(function (q) {
+        var p = byId2[q.id];
+        if (p && p.name === q.name) { p.before = p.live ? 0 : p.size; p.size = q.size | 0; }
+      });
+      st.grid = pv.grid;
+      st.specialsBase = st.specials;
+      if (pv.specials) st.specials = pv.specials;
+      st.preview = true;
+      st.acted = pv.acted | 0;
+    }
     return st;
   }
   function applyLive(live) {
     if (!base) return;
     if (!live || live.day !== base.day + 1 || !Array.isArray(live.joins)) live = null;
-    var sig = live ? JSON.stringify(live.joins) : '';
+    var sig = live ? JSON.stringify([live.joins, live.preview || null]) : '';
     if (sig === liveSig) return;
     liveSig = sig;
     var keepDay = viewDay, latest = !state || viewDay === state.day, keepSel = selected;
