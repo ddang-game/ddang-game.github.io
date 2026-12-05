@@ -272,6 +272,22 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
     ctx.drawImage(off, -view.x * cell, -view.y * cell, N * cell, N * cell);
     var x0 = Math.max(0, Math.floor(view.x)), y0 = Math.max(0, Math.floor(view.y));
     var x1 = Math.min(N, Math.ceil(view.x + N / view.s)), y1 = Math.min(N, Math.ceil(view.y + N / view.s));
+    // 모눈: 칸마다 가는 줄, 10칸마다 조금 진한 줄
+    var gl = token('--line'), gm = token('--muted'), gd = [Math.round((gl[0] + gm[0]) / 2), Math.round((gl[1] + gm[1]) / 2), Math.round((gl[2] + gm[2]) / 2)], thin = Math.max(1, Math.round(cell / 16));
+    for (var gi = x0; gi <= x1; gi++) {
+      var ten = gi % 10 === 0;
+      if (!ten && cell < 4) continue;
+      ctx.fillStyle = ten ? css(gd) : css(gl);
+      var gw = ten ? thin + (cell >= 8 ? 1 : 0) : thin;
+      ctx.fillRect(Math.round((gi - view.x) * cell - gw / 2), 0, gw, W);
+    }
+    for (var gj = y0; gj <= y1; gj++) {
+      var ten2 = gj % 10 === 0;
+      if (!ten2 && cell < 4) continue;
+      ctx.fillStyle = ten2 ? css(gd) : css(gl);
+      var gh = ten2 ? thin + (cell >= 8 ? 1 : 0) : thin;
+      ctx.fillRect(0, Math.round((gj - view.y) * cell - gh / 2), W, gh);
+    }
     if (cell >= 5) {
       ctx.strokeStyle = css(token('--panel')); ctx.lineWidth = Math.max(1, cell / 14); ctx.beginPath();
       for (var y = y0; y < y1; y++) for (var x = x0; x < x1; x++) {
