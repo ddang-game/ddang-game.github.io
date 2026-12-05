@@ -442,13 +442,24 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
     }
   }
 
+  // 다음 방향은 마감한 날 저녁 8시(영상 공개 시각)부터 보여 준다
+  function dirOpen(st) {
+    if (!st.updatedAt) return true;
+    var k = new Date(Date.parse(st.updatedAt) + 9 * 3600000);
+    return Date.now() >= Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate(), 11, 0, 0);
+  }
+  function showDir() {
+    if (!state) return;
+    txt($('dir'), !state.nextDirection ? L('발표 전', 'Not announced') : dirOpen(state) ? DIR[LANG][state.nextDirection] : L('저녁 8시 발표', 'Revealed at 8 PM KST'));
+  }
+
   function boot(st) {
     state = st; byId = {};
     st.players.forEach(function (p) { byId[p.id] = p; });
     ranked = st.players.filter(function (p) { return p.size > 0; }).sort(function (a, b) { return b.size - a.size || a.id - b.id; });
     var liveN = (st.liveCells || []).length;
     txt($('day'), st.day === 0 ? (liveN ? L('첫 판 참가 받는 중', 'Round 1 is open') : L('첫 판 준비 중', 'Starting soon')) : (st.preview ? L((st.day + 1) + '일차 진행 중 · 예상 지도', 'Day ' + (st.day + 1) + ' in progress · live preview') : L(st.day + '일차 결과', 'Day ' + st.day + ' results')));
-    txt($('dir'), st.nextDirection ? DIR[LANG][st.nextDirection] : L('발표 전', 'Not announced'));
+    showDir();
     txt($('owners'), fmt(ranked.length) + L('명', ''));
     var filled = ranked.reduce(function (a, p) { return a + p.size; }, 0);
     txt($('filled'), fmt(filled) + ' / ' + fmt(N * N));
@@ -600,7 +611,7 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
     if (state) { selected = -1; boot(state); }
   });
   applyStatic();
-  tick(); setInterval(tick, 1000);
+  tick(); setInterval(function () { tick(); showDir(); }, 1000);
   var timer = setTimeout(function () { if (!state) txt($('msg'), L('지도를 불러오지 못했어요. 잠시 뒤 새로 고쳐 주세요.', 'Could not load the map. Please refresh in a moment.')); }, 10000);
   fetch('state.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(function (st) { clearTimeout(timer); base = st; boot(withLive(st, null)); loadLive(); setInterval(loadLive, 120000); document.addEventListener('visibilitychange', loadLive); })
