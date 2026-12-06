@@ -438,7 +438,7 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
       h.events.filter(function (e) { return e.type === 'split'; }).slice(0, 5).forEach(function (e) { lines.push(L(nameOf(e.player) + ' 님의 땅이 ' + e.pieces.length + '조각으로 갈라졌어요. 가른 사람은 ' + nameOf(e.cutter) + ' 님.', nameOf(e.cutter) + ' split the land of ' + nameOf(e.player) + ' into ' + e.pieces.length + ' pieces.')); });
       h.events.filter(function (e) { return e.type === 'transfer'; }).slice(0, 5).forEach(function (e) { lines.push(L(nameOf(e.from) + ' 님의 잘려 나간 조각 ' + e.cells + '칸이 ' + nameOf(e.to) + ' 님에게 넘어갔어요.', 'A cut-off piece of ' + e.cells + ' squares from ' + nameOf(e.from) + ' went to ' + nameOf(e.to) + '.')); });
       h.events.filter(function (e) { return e.type === 'grant'; }).forEach(function (e) { lines.push(L(nameOf(e.player) + ' 님이 정리된 땅 ' + e.cells + '칸을 받았어요.', nameOf(e.player) + ' got ' + e.cells + ' cleared squares.')); });
-      if (h.cleanup) lines.push(L('팔로우하지 않은 ' + h.cleanup.users.length + '명의 땅이 정리됐어요. 다음 영상에 먼저 댓글 단 순서대로 넓은 땅부터 가져가요.', 'Land of ' + h.cleanup.users.length + ' non-followers was cleared. First commenters on the next reel take it, biggest piece first.'));
+      if (h.cleanup) lines.push(L('팔로우하지 않은 ' + h.cleanup.users.length + '명의 땅이 정리됐어요. 다음 영상에 먼저 숫자 댓글을 단 땅 주인 순서대로 넓은 땅부터 가져가요.', 'Land of ' + h.cleanup.users.length + ' non-followers was cleared. Landowners who comment first on the next reel take it, biggest piece first.'));
     }
     lines.forEach(function (s) { var li = document.createElement('li'); li.textContent = s; ul.appendChild(li); });
   }
