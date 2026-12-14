@@ -113,6 +113,16 @@ button.main { background: var(--accent); border-color: var(--accent); color: #ff
     };
     (sp.caves || []).forEach(function (c) { if (c.used) return; mark(c.a, 'cave'); mark(c.b, 'cave'); });
     (sp.vaults || []).forEach(function (v) { mark(v, 'vault'); });
+    (sp.mystery || []).forEach(function (i) { // "?" 칸
+      var cx = mx + (i % N + 0.5) * cell, cy = my + (Math.floor(i / N) + 0.5) * cell, q = 13;
+      g.save();
+      g.fillStyle = '#ffffff'; g.fillRect(cx - q, cy - q, q * 2, q * 2);
+      g.lineWidth = 9; g.strokeStyle = INK; g.strokeRect(cx - q, cy - q, q * 2, q * 2); g.lineWidth = 3; g.strokeStyle = WHITE; g.strokeRect(cx - q, cy - q, q * 2, q * 2);
+      g.fillStyle = WHITE; g.fillRect(cx - q, cy - q, q * 2, q * 2);
+      g.fillStyle = INK; g.font = '700 ' + (q * 1.7) + 'px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText('?', cx, cy + q * 0.08);
+      g.restore();
+    });
 
     // 숫자 세 칸
     var owners = st.players.filter(function (p) { return p.size > 0; });
