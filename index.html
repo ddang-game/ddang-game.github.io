@@ -158,6 +158,7 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
   </section>
 </div>
 
+<script src="colors.js?v=20261215"></script>
 <script>
 (function () {
   'use strict';
@@ -234,7 +235,7 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
     var f = function (n) { return l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); };
     return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)];
   }
-  function colorOf(id) { return hsl((id * 137.508) % 360, 55 + (id * 7 % 3) * 12, 44 + (id * 5 % 4) * 7); }
+  function colorOf(id) { return DDANG_COLOR.rgb(id); }
   function pvStep() { return state && state.preview && viewDay === state.day ? 1 : 0; } // 예상 지도는 다음 일차 기준
   function vaultsAt(d) {
     var sp = (d === state.day ? state.specials : (state.specialsBase || state.specials)) || { vaults: [] };
