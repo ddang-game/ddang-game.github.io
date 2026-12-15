@@ -23,7 +23,12 @@ def pop(k):
     k = clamp(k)
     return 0 if k <= 0 else (1 + 0.12 * math.sin(k * math.pi)) * ease_out(k)
 def mix(a, b, k): k = clamp(k); return tuple(int(round(a[i] + (b[i] - a[i]) * k)) for i in range(3))
+try:
+    import sys as _s; _s.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from colors import color_of as _site_color
+except Exception: _site_color = None
 def color_of(i):
+    if _site_color: return tuple(_site_color(i))
     h = (i * 137.508) % 360; s = 55 + (i * 7 % 3) * 12; l = 44 + (i * 5 % 4) * 7
     r, g, b = colorsys.hls_to_rgb(h / 360.0, l / 100.0, s / 100.0)
     return (int(r * 255), int(g * 255), int(b * 255))
@@ -32,7 +37,7 @@ def rrect(d, box, r, fill=None, outline=None, width=0): d.rounded_rectangle(box,
 
 MAP_X, MAP_Y, MAP_S = 110, 400, 860
 BELOW, CAP_Y = MAP_Y + MAP_S + 46, 1548
-VAULTS, CAVES = [], []
+VAULTS, CAVES, MYST = [], [], []
 class View:
     def __init__(self, vx=0.0, vy=0.0, span=100.0): self.vx, self.vy, self.span = vx, vy, span
     @property
@@ -69,6 +74,7 @@ def draw_map(img, view, cells, show_special=True, vault_pulse=0.0, cave_pulse=0.
         r = max(c * 0.42, 9)
         for (x, y) in CAVES: mark(d, view, x, y, 'cave', r, cave_pulse)
         for (x, y) in VAULTS: mark(d, view, x, y, 'vault', r, vault_pulse)
+        for (x, y) in MYST: mark(d, view, x, y, 'myst', r)
 
 def mark(d, view, x, y, kind, r, pulse=0.0):
     cx, cy = view.px(x + 0.5, y + 0.5)
@@ -80,6 +86,11 @@ def mark(d, view, x, y, kind, r, pulse=0.0):
         d.ellipse((cx - r - 3, cy - r - 3, cx + r + 3, cy + r + 3), fill=PANEL)
         d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=INK)
         d.ellipse((cx - r * 0.45, cy - r * 0.45, cx + r * 0.45, cy + r * 0.45), outline=PANEL, width=2)
+    elif kind == 'myst':
+        q = r * 1.05
+        d.rectangle((cx - q - 3, cy - q - 3, cx + q + 3, cy + q + 3), fill=INK)
+        d.rectangle((cx - q, cy - q, cx + q, cy + q), fill=PANEL)
+        text_c(d, (cx, cy), '?', F('Black', max(10, int(q * 1.7))), INK)
     else:
         q = r * 1.15
         d.polygon([(cx, cy - q - 3), (cx + q + 3, cy), (cx, cy + q + 3), (cx - q - 3, cy)], fill=INK)
@@ -140,7 +151,7 @@ def render_scene(fn, dur, out):
     if p.wait() != 0: raise SystemExit('ffmpeg failed ' + out)
     os.replace(tmp, out); print('ok', out, n)
 def load_state(path, set_specials=True):
-    global VAULTS, CAVES
+    global VAULTS, CAVES, MYST
     st = json.load(open(path)); g = []
     for tok in st['grid'].split():
         a, b = tok.split(':'); g += [None if a == '-' else int(a)] * int(b)
@@ -149,5 +160,6 @@ def load_state(path, set_specials=True):
         if o is not None: land.setdefault(o, []).append((i % 100, i // 100))
     if set_specials:
         VAULTS[:] = [(v % 100, v // 100) for v in st['specials']['vaults']]
+        MYST[:] = [(v % 100, v // 100) for v in st['specials'].get('mystery', [])]
         CAVES[:] = [(c[k] % 100, c[k] // 100) for c in st['specials']['caves'] for k in ('a', 'b')]
     return st, g, land
