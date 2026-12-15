@@ -20,7 +20,8 @@ HIST = st['history'][-1]
 PDIR = HIST['direction']
 CELLS = {c: color_of(o) for o, cs in LAND.items() for c in cs}
 PCELLS = {c: color_of(o) for o, cs in PLAND.items() for c in cs}
-GROW = {o: sorted(set(LAND[o]) - set(PLAND.get(o, []))) for o in LAND if o in PLAND and len(LAND[o]) > len(PLAND[o])}
+GROW = {o: sorted(set(LAND[o]) - set(PLAND.get(o, []))) for o in LAND if o in PLAND and set(LAND[o]) - set(PLAND[o])}
+NGROW = sum(1 for o in GROW if len(LAND[o]) > len(PLAND[o]))
 RANK = sorted(LAND, key=lambda o: (-len(LAND[o]), o))
 TOP = len(LAND[RANK[0]])
 EV = HIST['events']
@@ -39,7 +40,7 @@ CAPS = [
     [("처음으로 동굴이 열렸어!", "A cave opened for the first time!", 0), ("동굴에 딱 도착하면, 반대편 동굴에서도 땅이 생겨.", "Land exactly on a cave and you get land at its twin.", TM['s2b'])],
     [("땅을 다 잃었던 사람이 %d칸으로 부활!" % len(LAND[PX]), "Once at zero, now back with %d squares!" % len(LAND[PX]), 0), ("첫 불사조야.", "Our first Phoenix.", TM['s3b'])],
     [("금고도 하나 열렸고,", "A vault was opened too,", 0), ("? 칸은 또 감옥이었어!", "and a ? square was a jail again!", TM['s4x'])],
-    [("오늘 방향은 %s이야!" % DKO2, "Today's direction: %s!" % DEN, 0), ("이번에는 불사조가 정했어!", "Picked by our Phoenix, @%s!" % NAME[PX], TM['s4b'])],
+    [("오늘 방향은 %s이야!" % DKO2, "Today's direction: %s!" % DEN, 0), ("불사조가 정했어!", "Picked by our Phoenix, @%s!" % NAME[PX], TM['s4b'])],
     [("땅이 있는 사람은 1부터 10까지!", "Have land? Comment 1 to 10!", 0), ("그리고 팔로우해야 땅이 유지돼!", "And follow us to keep your land!", TM['s5b'])],
 ]
 
@@ -100,7 +101,7 @@ def s1(t):
         tag(d, cx - 26, cy - 60, '1등 @%s' % NAME[RANK[0]], k2, 1, F('Bold', 38), fill=ACCENT)
     kk = prog(t, 0.4, 0.7)
     pill(d, W / 2, BELOW + 30, '어제 방향  %s' % DIRS[PDIR][0], ACCENT, J(60), kk)
-    text_c(d, (W / 2, BELOW + 104), '%d players grew their land' % len(GROW), F('Bold', 34), mix(PAPER, MUTED, ease_out(kk)))
+    text_c(d, (W / 2, BELOW + 104), '%d players grew their land' % NGROW, F('Bold', 34), mix(PAPER, MUTED, ease_out(kk)))
     return img
 
 def s2(t):
@@ -157,7 +158,7 @@ def s3(t):
     cx, cy = v.px(min(xs), min(ys))
     tag(d, cx, cy - 44, '@%s  %d칸 → %d칸' % (NAME[PX], len(PLAND[PX]), int(len(PLAND[PX]) + (len(LAND[PX]) - len(PLAND[PX])) * k)), prog(t, 0.5, 0.8), 1, F('Bold', 38), fill=ACCENT)
     k3 = prog(t, T2, T2 + 0.35)
-    pill(d, W / 2, MAP_Y + 130, '불사조 · Phoenix', INK, J(72 * (1 + 0.03 * math.sin(t * 8))), k3)
+    pill(d, W / 2, MAP_Y + 130, '불사조  Phoenix', INK, J(72 * (1 + 0.03 * math.sin(t * 8))), k3)
     kk = prog(t, 1.2, 1.55)
     pill(d, W / 2, BELOW + 30, '땅을 다 잃어도 다시 100칸 넘으면', INK, J(52), kk)
     text_c(d, (W / 2, BELOW + 104), 'Lose it all, climb back past 100: Phoenix', F('Bold', 34), mix(PAPER, MUTED, ease_out(kk)))
