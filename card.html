@@ -75,6 +75,7 @@ button.main { background: var(--accent); border-color: var(--accent); color: #ff
 
   function draw(st, icon) {
     var day = st.day, hist = st.history.filter(function (h) { return h.day === day; })[0];
+    N = st.size || 100;
     var grid = decode(st.grid);
     g.fillStyle = PAPER; g.fillRect(0, 0, W, H);
 
@@ -85,27 +86,40 @@ button.main { background: var(--accent); border-color: var(--accent); color: #ff
     text(label, W / 2, 312, '52px ' + JUA, WHITE);
 
     // 지도
-    var mx = 150, my = 388, ms = 780, cell = ms / N;
+    // 판이 넓어서(500×500) 땅이 있는 곳과 그 둘레만 크게 보여 준다
+    var bx0 = N, by0 = N, bx1 = -1, by1 = -1;
+    for (var bi = 0; bi < N * N; bi++) if (grid[bi] >= 0) { var bxx = bi % N, byy = Math.floor(bi / N); if (bxx < bx0) bx0 = bxx; if (bxx > bx1) bx1 = bxx; if (byy < by0) by0 = byy; if (byy > by1) by1 = byy; }
+    var VN = N, VX = 0, VY = 0;
+    if (N > 100 && bx1 >= 0) {
+      VN = Math.min(N, Math.max(100, Math.ceil((Math.max(bx1 - bx0, by1 - by0) + 1 + 50) / 10) * 10));
+      VX = Math.max(0, Math.min(N - VN, Math.round((bx0 + bx1 + 1) / 2 - VN / 2)));
+      VY = Math.max(0, Math.min(N - VN, Math.round((by0 + by1 + 1) / 2 - VN / 2)));
+    }
+    var inView = function (i) { var x = i % N, y = Math.floor(i / N); return x >= VX && x < VX + VN && y >= VY && y < VY + VN; };
+    var mx = 150, my = 388, ms = 780, cell = ms / VN;
+    var PX = function (i) { return mx + (i % N - VX) * cell; }, PY = function (i) { return my + (Math.floor(i / N) - VY) * cell; };
     rr(mx - 18, my - 18, ms + 36, ms + 36, 28); g.fillStyle = WHITE; g.fill(); g.strokeStyle = LINE; g.lineWidth = 3; g.stroke();
     g.fillStyle = EMPTY; g.fillRect(mx, my, ms, ms);
     var owned = 0, count = {};
     for (var i = 0; i < N * N; i++) {
       var o = grid[i]; if (o < 0) continue;
       owned++; count[o] = (count[o] || 0) + 1;
+      if (!inView(i)) continue;
       g.fillStyle = colorOf(o);
-      g.fillRect(mx + (i % N) * cell, my + Math.floor(i / N) * cell, cell + 0.6, cell + 0.6);
+      g.fillRect(PX(i), PY(i), cell + 0.6, cell + 0.6);
     }
     // 판이 거의 비어 있을 때는 칸이 잘 보이게 점을 키워 한 번 더 찍는다
     if (owned < 400) {
       for (i = 0; i < N * N; i++) {
-        o = grid[i]; if (o < 0) continue;
-        var cx0 = mx + (i % N + 0.5) * cell, cy0 = my + (Math.floor(i / N) + 0.5) * cell;
+        o = grid[i]; if (o < 0 || !inView(i)) continue;
+        var cx0 = PX(i) + cell / 2, cy0 = PY(i) + cell / 2;
         g.beginPath(); g.arc(cx0, cy0, 11, 0, Math.PI * 2); g.fillStyle = colorOf(o); g.fill(); g.lineWidth = 3; g.strokeStyle = WHITE; g.stroke();
       }
     }
     var sp = st.specials || { caves: [], vaults: [] };
     var mark = function (idx, kind) {
-      var cx = mx + (idx % N + 0.5) * cell, cy = my + (Math.floor(idx / N) + 0.5) * cell, r = 11;
+      if (!inView(idx)) return;
+      var cx = PX(idx) + cell / 2, cy = PY(idx) + cell / 2, r = 11;
       g.beginPath();
       if (kind === 'cave') g.arc(cx, cy, r, 0, Math.PI * 2);
       else { g.moveTo(cx, cy - r * 1.25); g.lineTo(cx + r * 1.25, cy); g.lineTo(cx, cy + r * 1.25); g.lineTo(cx - r * 1.25, cy); g.closePath(); }
@@ -115,7 +129,8 @@ button.main { background: var(--accent); border-color: var(--accent); color: #ff
     (sp.caves || []).forEach(function (c) { if (c.used) return; mark(c.a, 'cave'); mark(c.b, 'cave'); });
     (sp.vaults || []).forEach(function (v) { mark(v, 'vault'); });
     (sp.mystery || []).forEach(function (i) { // "?" 칸
-      var cx = mx + (i % N + 0.5) * cell, cy = my + (Math.floor(i / N) + 0.5) * cell, q = 13;
+      if (!inView(i)) return;
+      var cx = PX(i) + cell / 2, cy = PY(i) + cell / 2, q = 13;
       g.save();
       g.fillStyle = '#ffffff'; g.fillRect(cx - q, cy - q, q * 2, q * 2);
       g.lineWidth = 9; g.strokeStyle = INK; g.strokeRect(cx - q, cy - q, q * 2, q * 2); g.lineWidth = 3; g.strokeStyle = WHITE; g.strokeRect(cx - q, cy - q, q * 2, q * 2);
@@ -174,8 +189,8 @@ button.main { background: var(--accent); border-color: var(--accent); color: #ff
     }
 
     // 참여 안내
-    text('댓글에 숫자 하나 (1~10) · 처음이면 숫자 하나 (1~100)', W / 2, 1626, '34px ' + JUA, INK, 'center', W - 150);
-    text('Comment one number (1–10) · New here? One number (1–100)', W / 2, 1668, '500 24px ' + NOTO, MUTED, 'center', W - 150);
+    text('댓글에 숫자 하나 (1~10) · 처음이면 숫자 하나 (1~500)', W / 2, 1626, '34px ' + JUA, INK, 'center', W - 150);
+    text('Comment one number (1–10) · New here? One number (1–500)', W / 2, 1668, '500 24px ' + NOTO, MUTED, 'center', W - 150);
     text('@ddang.game', W / 2, 218, '30px ' + JUA, '#a9b3ab');
   }
 

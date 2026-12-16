@@ -109,7 +109,7 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
   <div class="msg" id="msg" role="status"></div>
 
   <div class="mapbox">
-    <canvas id="map" width="800" height="800" aria-label="100×100 땅 지도"></canvas>
+    <canvas id="map" width="800" height="800" aria-label="땅 지도"></canvas>
     <div class="zoom">
       <button type="button" id="zin" aria-label="확대">+</button>
       <button type="button" id="zout" aria-label="축소">−</button>
@@ -148,7 +148,7 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
   <section class="card">
     <h2 data-en="How to play">참여 방법</h2>
     <ol class="how">
-      <li data-en="New here? Comment one number from 1 to 100 on the video and you get a square somewhere in that column. e.g. <code>34</code>. Want to pick the exact spot? Comment two numbers, across and down. e.g. <code>34, 56</code>">처음이면 영상 댓글에 1~100 중 숫자 하나를 적어요. 그 줄 어딘가에 땅이 생겨요. 예: <code>34</code>. 자리를 직접 고르려면 가로, 세로 숫자 두 개를 적어요. 예: <code>34, 56</code></li>
+      <li data-en="New here? Comment one number from 1 to 500 on the video and you get a square somewhere in that column. e.g. <code>34</code>. Want to pick the exact spot? Comment two numbers, across and down. e.g. <code>34, 56</code>">처음이면 영상 댓글에 1~500 중 숫자 하나를 적어요. 그 줄 어딘가에 땅이 생겨요. 예: <code>34</code>. 자리를 직접 고르려면 가로, 세로 숫자 두 개를 적어요. 예: <code>34, 56</code></li>
       <li data-en="Once you have land, check the day's direction and comment one number from 1 to 10. e.g. <code>7</code>">땅이 생기면 매일 그날 방향을 보고 1~10 중 숫자 하나를 댓글로 적어요. 예: <code>7</code></li>
       <li data-en="Your whole edge on that side grows by that number. If lands overlap, the smaller one takes the squares.">그 방향 가장자리 전체가 숫자만큼 넓어져요. 겹치면 땅이 작은 사람이 가져가요.</li>
       <li data-en="If your land is split, you keep the biggest piece and the rest goes to whoever cut it.">땅이 갈라지면 가장 큰 조각이 남고, 나머지는 가른 사람이 가져가요.</li>
@@ -213,6 +213,22 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
   var cv = $('map'), ctx = cv.getContext('2d');
   var off = document.createElement('canvas'); off.width = N; off.height = N;
   var octx = off.getContext('2d');
+  var homed = false;
+  function setN(n) { // 판 크기는 판 파일(state.json)의 size를 따른다
+    n = n | 0; if (!n || n === N) return;
+    N = n; off.width = N; off.height = N; homed = false; view = { s: 1, x: 0, y: 0 };
+    cv.setAttribute('aria-label', N + '×' + N + ' 땅 지도');
+  }
+  function homeView() { // 처음 화면: 판이 넓으면 땅이 있는 곳과 그 둘레를 크게
+    view = { s: 1, x: 0, y: 0 };
+    if (!grid || N <= 100) return;
+    var minX = N, minY = N, maxX = -1, maxY = -1;
+    for (var i = 0; i < N * N; i++) if (grid[i] >= 0) { var x = i % N, y = Math.floor(i / N); if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+    if (maxX < 0) return;
+    var w = Math.min(N, Math.max(maxX - minX, maxY - minY) + 1 + 60);
+    view.s = N / w; view.x = (minX + maxX + 1) / 2 - w / 2; view.y = (minY + maxY + 1) / 2 - w / 2;
+    clampView();
+  }
 
   var state = null, grid = null, viewDay = 0, selected = -1, shown = PAGE;
   var base = null, liveSig = '';
@@ -358,7 +374,7 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
     cv.style.touchAction = view.s > 1.01 ? 'none' : 'pan-y';
   }
   function clampView() {
-    view.s = Math.max(1, Math.min(25, view.s));
+    view.s = Math.max(1, Math.min(Math.max(25, N / 4), view.s));
     var span = N / view.s;
     view.x = Math.max(0, Math.min(N - span, view.x));
     view.y = Math.max(0, Math.min(N - span, view.y));
@@ -505,6 +521,7 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
   }
 
   function boot(st) {
+    setN(st.size || 100);
     state = st; byId = {};
     st.players.forEach(function (p) { byId[p.id] = p; });
     ranked = st.players.filter(function (p) { return p.size > 0; }).sort(function (a, b) { return b.size - a.size || a.id - b.id; });
@@ -516,11 +533,13 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
     txt($('filled'), fmt(filled) + ' / ' + fmt(N * N));
     $('hday').max = st.day;
     setDay(st.day); renderRank();
+    if (!homed) { homed = true; if (selected < 0) { homeView(); draw(); } }
     if (st.day === 0 && !ranked.length) txt($('msg'), L('아직 참가자가 없어요. 빈칸을 눌러 좌표를 확인해 보세요.', 'No players yet. Tap an empty square to see its coordinates.'));
   }
 
   // 오늘 들어온 참가자 (마감 계산 전에 미리 보여줌)
   function withLive(b, live) {
+    setN(b.size || 100);
     var st = JSON.parse(JSON.stringify(b)); st.liveCells = [];
     if (!live) return st;
     var byName = {}, used = {}, maxId = -1;
@@ -595,7 +614,7 @@ code { background: var(--empty); border-radius: 5px; padding: 1px 6px; font-fami
     txt($('msg'), p.size > 0 ? L(p.name + ' 님의 땅을 표시했어요.', p.name + ' is highlighted on the map.') : L(p.name + ' 님은 지금 땅이 없어요.', p.name + ' has no land right now.'));
     setDay(state.day); select(p.id, true);
   });
-  $('clear').addEventListener('click', function () { $('q').value = ''; txt($('msg'), ''); view = { s: 1, x: 0, y: 0 }; select(-1, false); });
+  $('clear').addEventListener('click', function () { $('q').value = ''; txt($('msg'), ''); select(-1, false); homeView(); draw(); });
   $('zin').addEventListener('click', function () { zoomAt(1.8, 0.5, 0.5); });
   $('zout').addEventListener('click', function () { zoomAt(1 / 1.8, 0.5, 0.5); });
   $('zfit').addEventListener('click', function () { view = { s: 1, x: 0, y: 0 }; draw(); });
