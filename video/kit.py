@@ -37,7 +37,7 @@ def rrect(d, box, r, fill=None, outline=None, width=0): d.rounded_rectangle(box,
 
 MAP_X, MAP_Y, MAP_S = 110, 400, 860
 BELOW, CAP_Y = MAP_Y + MAP_S + 46, 1548
-VAULTS, CAVES, MYST = [], [], []
+VAULTS, CAVES, MYST, BOARD = [], [], [], [100]
 class View:
     def __init__(self, vx=0.0, vy=0.0, span=100.0): self.vx, self.vy, self.span = vx, vy, span
     @property
@@ -58,9 +58,9 @@ def draw_map(img, view, cells, show_special=True, vault_pulse=0.0, cave_pulse=0.
         ld.rectangle((math.floor(ax), math.floor(ay), math.ceil(ax + c) - 1, math.ceil(ay + c) - 1), fill=col)
     if c >= 5:
         gcol = mix(EMPTY, (200, 208, 200), clamp((c - 5) / 10))
-        for x in range(max(0, x0), min(N, x1) + 1):
+        for x in range(max(0, x0), min(BOARD[0], x1) + 1):
             X = (x - view.vx) * c; ld.line((X, 0, X, MAP_S), fill=gcol, width=1)
-        for y in range(max(0, y0), min(N, y1) + 1):
+        for y in range(max(0, y0), min(BOARD[0], y1) + 1):
             Y = (y - view.vy) * c; ld.line((0, Y, MAP_S, Y), fill=gcol, width=1)
         for x, y, col in vis:
             ax, ay = (x - view.vx) * c, (y - view.vy) * c
@@ -150,16 +150,27 @@ def render_scene(fn, dur, out):
     p.stdin.close()
     if p.wait() != 0: raise SystemExit('ffmpeg failed ' + out)
     os.replace(tmp, out); print('ok', out, n)
-def load_state(path, set_specials=True):
-    global VAULTS, CAVES, MYST
-    st = json.load(open(path)); g = []
-    for tok in st['grid'].split():
+def decode_grid(gs, size):
+    g = []
+    for tok in gs.split():
         a, b = tok.split(':'); g += [None if a == '-' else int(a)] * int(b)
     land = {}
     for i, o in enumerate(g):
-        if o is not None: land.setdefault(o, []).append((i % 100, i // 100))
+        if o is not None: land.setdefault(o, []).append((i % size, i // size))
+    return g, land
+def load_state(path, set_specials=True):
+    st = json.load(open(path)); S = st.get('size', 100); BOARD[0] = S
+    g, land = decode_grid(st['grid'], S)
     if set_specials:
-        VAULTS[:] = [(v % 100, v // 100) for v in st['specials']['vaults']]
-        MYST[:] = [(v % 100, v // 100) for v in st['specials'].get('mystery', [])]
-        CAVES[:] = [(c[k] % 100, c[k] // 100) for c in st['specials']['caves'] for k in ('a', 'b')]
+        VAULTS[:] = [(v % S, v // S) for v in st['specials']['vaults']]
+        MYST[:] = [(v % S, v // S) for v in st['specials'].get('mystery', [])]
+        CAVES[:] = [(c[k] % S, c[k] // S) for c in st['specials']['caves'] for k in ('a', 'b')]
     return st, g, land
+def window(land, margin=25, least=100):
+    """땅이 있는 곳과 둘레만 보이는 정사각형 창(10칸 단위)"""
+    xs = [c[0] for cs in land.values() for c in cs]; ys = [c[1] for cs in land.values() for c in cs]
+    S = BOARD[0]
+    span = max(max(xs) - min(xs) + 1, max(ys) - min(ys) + 1) + 2 * margin
+    span = min(S, max(least, int(math.ceil(span / 10.0)) * 10))
+    cx, cy = (min(xs) + max(xs) + 1) / 2.0, (min(ys) + max(ys) + 1) / 2.0
+    return View(clamp(cx - span / 2.0, 0, S - span), clamp(cy - span / 2.0, 0, S - span), span)
