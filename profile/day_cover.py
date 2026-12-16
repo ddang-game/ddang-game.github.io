@@ -36,8 +36,8 @@ def cover(day, d):
     big_arrow(c, 552, ay + 12, dx, dy, L, '#cfd6cf')
     big_arrow(c, 540, ay, dx, dy, L, ACCENT)
     c.text((540, 1450), "Today: %s" % en, J(72), fill=INK)
-    c.text((540, 1538), '처음이면 댓글에 숫자 하나, 1부터 100까지', J(46), fill=MUTED)
-    c.text((540, 1602), 'New here? Comment one number, 1 to 100', N(34, 'Bold'), fill=MUTED)
+    c.text((540, 1538), '처음이면 댓글에 숫자 하나, 1부터 500까지', J(46), fill=MUTED)
+    c.text((540, 1602), 'New here? Comment one number, 1 to 500', N(34, 'Bold'), fill=MUTED)
     return c.save('ddang_day%d_cover.png' % day, (1080, 1920))
 
 if __name__ == '__main__':

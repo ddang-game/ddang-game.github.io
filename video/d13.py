@@ -157,7 +157,7 @@ def s4m(t):
     img = new_frame(); d = ImageDraw.Draw(img)
     T2, T3 = LEAD + TM['s4x'], LEAD + TM['s4y']
     if t < T2: jheader(d, '새 소식 · News', '판이 넓어졌어!', 0.0, t)
-    elif t < T3: jheader(d, '새 판 · New board', '%d × %d!' % (S, S), T2, t)
+    elif t < T3: jheader(d, '새 판 · New board', '%d x %d!' % (S, S), T2, t)
     else: jheader(d, '처음 오는 사람은 · Newcomers', '숫자 하나, 1~%d!' % S, T3, t)
     oldv = View(OFF, OFF, OLD)
     if t < T3: v = lerp_view(oldv, FULL, ease(prog(t, 0.5, 2.0)))
@@ -170,8 +170,8 @@ def s4m(t):
         if t < T3: tag(d, a[0] - 26, a[1] - 40, '예전 판 100 × 100', kk, 1, F('Bold', 34))
     k2 = prog(t, T2, T2 + 0.35)
     if t < T3:
-        pill(d, W / 2, MAP_Y + MAP_S - 110, '가로 세로 %d칸 · 25배' % S, ACCENT, J(64 * (1 + 0.03 * math.sin(t * 8))), k2)
-        below(d, t, 0.4, '금고·동굴·? 칸도 늘었어', 'More vaults, caves and ? squares too')
+        pill(d, W / 2, MAP_Y + MAP_S - 110, '가로 세로 %d칸, 25배' % S, ACCENT, J(64 * (1 + 0.03 * math.sin(t * 8))), k2)
+        below(d, t, 0.4, '금고, 동굴, ? 칸도 늘었어', 'More vaults, caves and ? squares too')
     else:
         below(d, t, T3, '처음이면 숫자 하나 (1~%d)' % S, 'New here? One number, 1 to %d' % S, fill=ACCENT)
     return img

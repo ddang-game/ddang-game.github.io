@@ -26,6 +26,7 @@ INFO = {  # 이름(한, 영), 설명(한, 영)
     'photofinish': ('간발의 차', 'Photo Finish', '겹친 칸을 먼저 단 댓글로 가져감', 'Won an overlap by commenting first'),
     'shortcut': ('지름길', 'Shortcut', '? 칸에서 지름길을 밟음', 'Found a shortcut in a ? square'),
     'prisoner': ('수감자', 'Inmate', '? 칸에서 감옥을 밟음', 'Landed in jail from a ? square'),
+    'payback': ('반격 개시', 'Payback', '어제 내 땅을 따먹은 사람의 땅을 따먹음', 'Took land back from yesterday\'s taker'),
     'cleansweep': ('싹쓸이', 'Clean Sweep', '남의 땅을 통째로 따먹은 사람', 'Took a whole land in one day'),
 }
 
