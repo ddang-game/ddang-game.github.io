@@ -117,7 +117,7 @@ def s2(t):
     T2 = LEAD + TM['s2b']
     if t < T2: jheader(d, '새 패치 · New badge', '첫 허리 끊기!', 0.0, t)
     else: jheader(d, '갈라지면 · When split', '큰 조각만 남아!', T2, t)
-    v = lerp_view(WV, zoom_to(PLAND[VIC], 110), ease(prog(t, 0.05, 0.8)))
+    v = lerp_view(WV, zoom_to(CUTC, 90), ease(prog(t, 0.05, 0.8)))
     k = ease(prog(t, 0.8, 2.0))
     cells = dict(PCELLS)
     for c, col in grown(k, only=CUT).items():
@@ -131,12 +131,16 @@ def s2(t):
         pr = 0.5 + 0.5 * math.sin(t * 9)
         for c in CUTC: cells[c] = mix(color_of(CUT), PANEL, 0.30 * pr)
     draw_map(img, v, cells)
+    if t >= T2:
+        qx0, qy0, qx1, qy1 = box(CUTC); qa = v.px(qx0, qy0); qb = v.px(qx1, qy1)
+        d.rounded_rectangle((qa[0] - 6, qa[1] - 6, qb[0] + 6, qb[1] + 6), 10, outline=ACCENT, width=7)
+        pill(d, (qa[0] + qb[0]) / 2, qb[1] + 60, '%d칸이 넘어갔어' % len(CUTC), ACCENT, J(50), prog(t, T2 + 0.3, T2 + 0.6))
     x0, y0, x1, y1 = box(PLAND[CUT])
     cx, cy = v.px(x0, y1)
     tag(d, cx, cy + 50, '@%s  허리 끊기!' % NAME[CUT], prog(t, 1.6, 1.9), 1, F('Bold', 38), fill=ACCENT)
     vx0, vy0, vx1, vy1 = box(LAND[VIC])
     cx2, cy2 = v.px(vx0, vy1)
-    tag(d, cx2, cy2 - 50, '@%s' % NAME[VIC], prog(t, 0.5, 0.8), 1, F('Bold', 36))
+    tag(d, MAP_X + 40, MAP_Y + 70, '@%s 땅' % NAME[VIC], prog(t, 0.5, 0.8), 1, F('Bold', 36))
     below(d, t, 1.2, '갈라지면 제일 큰 조각만 남아', 'When land is split, only the biggest piece stays', size=54)
     return img
 
