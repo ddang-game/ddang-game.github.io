@@ -50,7 +50,7 @@ CAPS = [
     [("%d일차 결과! 다들 %s%s 쭉 넓혔어." % (DAY, DIRS[PDIR][0], DJ), "Day %d results: everyone pushed %s." % (DAY, DIRS[PDIR][2]), 0), ("1등은 %s칸!" % format(TOP, ','), "First place: %s squares!" % format(TOP, ','), TM['s1b'])],
     [("%d등이던 땅이 1등 땅을 따먹고," % OLDR, "The #%d land took squares from #1" % OLDR, 0), ("하루 만에 %d등이 됐어!" % NEWR, "and jumped to #%d in one day!" % NEWR, TM['s2b'])],
     [("이 땅은 둘로 갈라졌어.", "This land got cut in two.", 0), ("떨어진 조각은 가른 사람이 가져갔어!", "The cut-off piece went to the cutter!", TM['s3b'])],
-    [("내일 저녁 6시에, 팔로우 안 한 땅을 정리해!", "Tomorrow 6 PM KST: lands of non-followers get cleared!", 0), ("정리된 땅은 내일 영상에 숫자 댓글을 단 순서대로 가져가.", "They go to whoever comments a number first on tomorrow's reel.", TM['s4b'])],
+    [("내일 저녁 6시에, 팔로우 안 한 땅을 정리해!", "Tomorrow 6 PM KST: lands of non-followers get cleared!", 0), ("정리된 땅은 내일 숫자 댓글 순서대로 가져가.", "First to comment a number tomorrow gets them.", TM['s4b'])],
     [("오늘 방향은 %s이야!" % DKO2, "Today's direction: %s!" % DEN, 0), ("이번에는 %d등이 정했어!" % NEWR, "Picked by our #%d, @%s!" % (NEWR, DECIDER), TM['s5b'])],
     [("땅이 있는 사람은 1부터 10까지!", "Have land? Comment 1 to 10!", 0), ("그리고 팔로우해야 땅이 유지돼!", "And follow us to keep your land!", TM['s6b'])],
 ]
@@ -122,7 +122,7 @@ def s2(t):
     img = new_frame(); d = ImageDraw.Draw(img)
     T2 = LEAD + TM['s2b']
     if t < T2: jheader(d, '거인 사냥 · Giant slayer', '1등 땅을 따먹었어!', 0.0, t)
-    else: jheader(d, '하루 만에 · In one day', '%d등 → %d등!' % (OLDR, NEWR), T2, t)
+    else: jheader(d, '하루 만에 · In one day', '%d등에서 %d등!' % (OLDR, NEWR), T2, t)
     v = lerp_view(WV, zoom_to(LAND[TX] + BITE, 110), ease(prog(t, 0.05, 0.8)))
     k = ease(prog(t, 0.9, 2.1))
     cells = grown(k, only=TX)
