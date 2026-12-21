@@ -7,7 +7,7 @@ import kit
 HERE = os.path.dirname(os.path.abspath(__file__))
 P = lambda f: os.path.join(HERE, f)
 TM = json.load(open(P('times.json')))
-NS = 7
+NS = 6
 NLEN = [wav_len(P('s%d.wav' % i)) for i in range(1, NS + 1)]
 LEAD, TAIL = 0.25, 0.35
 DUR = [round((LEAD + n + TAIL) * FPS) / FPS for n in NLEN]
@@ -50,7 +50,6 @@ CAPS = [
     [("%d일차 결과! 다들 %s%s 쭉 넓혔어." % (DAY, DIRS[PDIR][0], DJ), "Day %d results: everyone pushed %s." % (DAY, DIRS[PDIR][2]), 0), ("1등은 %s칸!" % format(TOP, ','), "First place: %s squares!" % format(TOP, ','), TM['s1b'])],
     [("%d등이던 땅이 1등 땅을 따먹고," % OLDR, "The #%d land took squares from #1" % OLDR, 0), ("하루 만에 %d등이 됐어!" % NEWR, "and jumped to #%d in one day!" % NEWR, TM['s2b'])],
     [("이 땅은 둘로 갈라졌어.", "This land got cut in two.", 0), ("떨어진 조각은 가른 사람이 가져갔어!", "The cut-off piece went to the cutter!", TM['s3b'])],
-    [("내일 저녁 6시에, 팔로우 안 한 땅을 정리해!", "Tomorrow 6 PM KST: lands of non-followers get cleared!", 0), ("정리된 땅은 내일 숫자 댓글 순서대로 가져가.", "First to comment a number tomorrow gets them.", TM['s4b'])],
     [("오늘 방향은 %s이야!" % DKO2, "Today's direction: %s!" % DEN, 0), ("이번에는 %d등이 정했어!" % NEWR, "Picked by our #%d, @%s!" % (NEWR, DECIDER), TM['s5b'])],
     [("땅이 있는 사람은 1부터 10까지!", "Have land? Comment 1 to 10!", 0), ("그리고 팔로우해야 땅이 유지돼!", "And follow us to keep your land!", TM['s6b'])],
 ]
@@ -225,7 +224,7 @@ def s5(t):
     text_c(d, (W / 2, BELOW + 82), '지도 보기 → 프로필 링크  ·  Map: link in bio', F('Bold', 34), mix(PAPER, MUTED, lk))
     return img
 
-SC = [s0, s1, s2, s3, s3b, s4, s5]
+SC = [s0, s1, s2, s3, s4, s5]
 def frame(i, t):
     img = SC[i](t); draw_cap(img, CAPS[i], NLEN[i], LEAD, t); return img
 
@@ -233,7 +232,7 @@ if __name__ == '__main__':
     if sys.argv[1] == 'info':
         print(json.dumps({'dur': DUR, 'nlen': NLEN, 'lead': LEAD, 'total': sum(DUR), 'top': TOP, 'bite': len(BITE), 'oldr': OLDR, 'newr': NEWR, 'adv': len(ADV), 'piece': len(PIECE), 'outs': OUTS, 'win': [WV.vx, WV.vy, WV.span]}))
     elif sys.argv[1] == 'preview':
-        picks = [(1, NLEN[1]), (2, 2.0), (2, NLEN[2]), (3, 1.9), (3, NLEN[3]), (4, 1.6), (4, NLEN[4]), (5, NLEN[5])]
+        picks = [(1, NLEN[1]), (2, 2.0), (2, NLEN[2]), (3, 1.9), (3, NLEN[3]), (4, NLEN[4]), (5, 1.0), (5, NLEN[5])]
         sheet = Image.new('RGB', (270 * 4, 480 * 2), 'white')
         for j, (i, t) in enumerate(picks): sheet.paste(frame(i, t).resize((270, 480)), ((j % 4) * 270, (j // 4) * 480))
         sheet.save(P('prev.jpg'), quality=80); print('ok')

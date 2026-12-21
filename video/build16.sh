@@ -4,25 +4,25 @@ A=audio
 OUT=$1; DIR=$2
 cat2(){ ffmpeg -y -loglevel error -i $1 -i $2 -filter_complex "[0]apad=pad_dur=0.25[a];[a][1]concat=n=2:v=0:a=1" -ar 44100 -ac 1 $3; }
 cat2 $A/dirL.wav $A/m4.wav $A/dirdec.wav
-i=1; for f in i5 m1 m2 m3 m5 dirdec o4b; do cp $A/$f.wav s$i.wav; i=$((i+1)); done
+i=1; for f in i5 m1 m2 m3 dirdec o4b; do cp $A/$f.wav s$i.wav; i=$((i+1)); done
 cp times_base.json times.json
 if [ "$OUT" = preview ]; then python3 d16.py info; python3 d16.py preview; exit 0; fi
-for i in 1 2 3 4 5 6 7; do python3 d16.py scene $i & done
+for i in 1 2 3 4 5 6; do python3 d16.py scene $i & done
 wait
 python3 - <<'PY'
 import json, subprocess
 info=json.loads(subprocess.check_output(['python3','d16.py','info']).decode())
 for i,dur in enumerate(info['dur'],1):
     subprocess.check_call(['ffmpeg','-y','-loglevel','error','-i','s%d.wav'%i,'-af','volume=-1.5dB,adelay=%d:all=1,apad'%int(info['lead']*1000),'-t','%.4f'%dur,'-ar','44100','-ac','1','p%d.wav'%i])
-open('alist.txt','w').write(''.join("file 'p%d.wav'\n"%i for i in range(1,8)))
-open('vlist.txt','w').write(''.join("file 'v_%d.mp4'\n"%i for i in range(1,8)))
+open('alist.txt','w').write(''.join("file 'p%d.wav'\n"%i for i in range(1,7)))
+open('vlist.txt','w').write(''.join("file 'v_%d.mp4'\n"%i for i in range(1,7)))
 PY
 ffmpeg -y -loglevel error -f concat -safe 0 -i alist.txt -c:a pcm_s16le narr.wav
 ffmpeg -y -loglevel error -f concat -safe 0 -i vlist.txt -c copy video.mp4
 ffmpeg -y -loglevel error -i video.mp4 -i narr.wav -map 0:v -map 1:a -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart $OUT.part.mp4
 mv $OUT.part.mp4 $OUT.mp4
 ffprobe -v error -show_entries format=duration -of csv=p=0 $OUT.mp4
-ts="4.0 9.0 13.0 17.5 22.0 26.0 31.0 35.0"
+ts="4.0 9.0 13.0 17.5 21.0 23.0 26.0 28.5"
 for t in $ts; do ffmpeg -y -loglevel error -ss $t -i $OUT.mp4 -frames:v 1 -vf scale=270:480 c_$t.jpg; done
 python3 -c "
 from PIL import Image
