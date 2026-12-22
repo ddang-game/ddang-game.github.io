@@ -161,7 +161,7 @@ def s3a(t):
 
 def s3b(t):
     jj = [c for c in LAND[AR] if pg[c[1] * S + c[0]] == JJ]
-    bx = [(PIECE, '갈라낸 조각 %d칸' % len(PIECE), -1), (jj, '@%s 땅 %d칸 통째로' % (NAME[JJ], len(jj)), 1)]
+    bx = [(took(AR, SP), '@%s 땅을 갈라 %d칸' % (NAME[SP], len(took(AR, SP))), -1), (jj, '@%s 땅 %d칸 통째로' % (NAME[JJ], len(jj)), 1)]
     return eat(t, AR, ('반격 · Payback time', '이번에는 남의 땅을 갈랐어!'), ('싹쓸이 · Clean sweep', '작은 땅은 통째로!'), LEAD + TM['c5'], 90, LAND[AR] + jj, AR, bx, ('갈라지면 큰 쪽만 남아', 'When land is split, only the bigger part stays'))
 
 def s3c(t):
