@@ -161,7 +161,7 @@ def s3a(t):
     return eat(t, None, ('1등 협공 · Everyone vs #1', '세 사람이 1등 땅을!'), ('그래도 1등 · Still #1', '-%d칸, 그래도 %s칸!' % (HLOST, format(TOP, ','))), LEAD + TM['c4'], 150, PLAND[HA], HA, bx, ('1등 땅도 작은 땅한테는 따먹혀', 'Even #1 loses squares to a smaller land'))
 
 def s3b(t):
-    bx = [(took(KIM, KY), '@%s 에게 되갚기 %d칸' % (NAME[KY], len(took(KIM, KY))), -1), (took(KIM, TX), '@%s 땅 %d칸' % (NAME[TX], len(took(KIM, TX))), 1)]
+    bx = [(took(KIM, KY), '@%s 에게 되갚기 %d칸' % (NAME[KY], len(took(KIM, KY))), -1)]
     return eat(t, KIM, ('정복자 · Conqueror', '네 사람 땅 +%d칸!' % gain(KIM)), ('되갚기 · Payback', '어제 따먹힌 걸 되갚았어!'), LEAD + TM['c5'], 100, LAND[KIM], KIM, bx, ('따먹히면 다음 날 되갚을 수 있어', 'Lost squares? Take them back the next day'))
 
 def s3c(t):
