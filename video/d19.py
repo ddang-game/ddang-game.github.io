@@ -148,7 +148,7 @@ def eat(t, who, h1, h2, T2, span, focus, tagof, boxes, bl):
     return img
 
 def s2(t):
-    bx = [(took(BB, HA), '1등 @%s 땅 %d칸' % (NAME[HA], len(took(BB, HA))), -1), (took(BB, SE), '@%s 땅 %d칸' % (NAME[SE], len(took(BB, SE))), 1)]
+    bx = [(took(BB, HA), '1등 @%s 땅 %d칸' % (NAME[HA], len(took(BB, HA))), -1)]
     return eat(t, BB, ('거인 사냥 · Giant slayer', '1등 땅을 따먹었어!'), ('순위 · Rank', '%d등에서 %d등!' % (rk(BB, PRANK), rk(BB))), LEAD + TM['c2'], 140, LAND[BB], BB, bx, ('1등은 처음으로 땅이 줄었어', 'First place shrank for the first time'))
 
 def s3(t):
