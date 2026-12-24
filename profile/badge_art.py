@@ -33,7 +33,8 @@ INFO = {  # 이름(한, 영), 설명(한, 영)
 
 def badge_file(key, level=1):
     if key == 'landlord':
-        return 'landlord_%d.png' % max(1, min(10, int(level)))
+        lv = int(level)
+        return 'landlord_%d.png' % (lv if lv >= 20 and lv % 10 == 0 else max(1, min(10, lv)))
     if key == 'streak':
         return 'streak_%d.png' % int(level)
     return key + '.png'
@@ -102,8 +103,8 @@ def card(user, key, level=1, day=None, out=None, name=None):
     ko, en, dko, den = INFO[key]
     if key == 'landlord':
         n = max(1, int(level)) * 100
-        ko, en = '지주 %d칸' % n, 'Landlord %d' % n
-        dko, den = '땅 %d칸 달성' % n, 'Reached %d squares' % n
+        ko, en = '지주 %s칸' % format(n, ','), 'Landlord %s' % format(n, ',')
+        dko, den = '땅 %s칸 달성' % format(n, ','), 'Reached %s squares' % format(n, ',')
     elif key == 'streak':
         ko, en = '개근 %d일' % int(level), '%d-day Streak' % int(level)
         dko, den = '%d일 연속 참가' % int(level), '%d days in a row' % int(level)
