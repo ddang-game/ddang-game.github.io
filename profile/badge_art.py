@@ -98,7 +98,7 @@ def highlight_pages(out):
     return [a, b]
 
 
-def card(user, key, level=1, day=None, out=None, name=None):
+def card(user, key, level=1, day=None, out=None, name=None, tags=None):
     """패치 축하 카드. user=None 이면 아이디 자리에 '첫날 참가자 모두' 같은 문구(name)를 넣는다."""
     out = out or os.path.join(HERE, 'cards')
     os.makedirs(out, exist_ok=True)
@@ -131,6 +131,14 @@ def card(user, key, level=1, day=None, out=None, name=None):
         tw = c.width(who, f)
         c.rrect((540 - tw / 2 - 50, 1556, 540 + tw / 2 + 50, 1660), 52, fill=INK)
         c.text((540, 1607), who, f, fill=WHITE)
+    if tags:
+        # 스토리에서 태그할 사람을 카드에 적는다(12/25 사용자 요청). 한 줄에 한 명.
+        step = 96 if len(tags) <= 3 else 78
+        f = J(50 if len(tags) <= 3 else 42)
+        for j, u in enumerate(tags):
+            t_ = '@' + u; tw = c.width(t_, f); y = 1590 + step * j
+            c.rrect((540 - tw / 2 - 40, y - step / 2 + 8, 540 + tw / 2 + 40, y + step / 2 - 8), 36, fill=INK)
+            c.text((540, y), t_, f, fill=WHITE)
     foot = '@ddang.game'
     if day:
         foot = '%d일차 · Day %d   |   @ddang.game' % (day, day)
