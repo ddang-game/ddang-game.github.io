@@ -159,3 +159,70 @@ if __name__ == '__main__':
         for key, lv in [('pioneer', 1), ('landlord', 1), ('landlord', 5), ('streak', 7), ('giantkiller', 1), ('cutter', 1), ('conqueror', 1), ('phoenix', 1), ('caver', 1)]:
             print(card('참가자1', key, lv, 1, out=d))
         print(card(None, 'pioneer', 1, 1, out=d, name='첫날 참가자 모두 · Everyone on day one'))
+
+
+# ---- 보유자 카드 (12/25 사용자 요청): 그 패치를 가진 사람 모두 + 받은 날짜, 새로 받은 사람은 NEW ----
+# 일차 → 마감 날짜(월, 일). 영상을 못 올려 건너뛴 날이 있어 일차와 날짜가 하루씩 맞지 않는다. 새 일차가 생기면 추가.
+DAY_DATE = {1: (12, 4), 2: (12, 5), 3: (12, 6), 4: (12, 7), 5: (12, 9), 6: (12, 10), 7: (12, 11), 8: (12, 12), 9: (12, 13),
+            10: (12, 14), 11: (12, 15), 12: (12, 16), 13: (12, 17), 14: (12, 18), 15: (12, 19), 16: (12, 22), 17: (12, 23),
+            18: (12, 24), 19: (12, 25)}
+
+
+def holders(state, key, level=1):
+    """[(일차, 아이디)] 받은 순서"""
+    out = []
+    for pl in state['players']:
+        for q in pl.get('patches', []):
+            if q['key'] == key and int(q.get('level', 1)) == int(level):
+                out.append((int(q['day']), pl['name']))
+    return sorted(out)
+
+
+def holders_card(state, key, level=1, day=None, out=None):
+    """보유자 카드. day = 이번에 새로 받은 일차(그날 받은 사람에게 NEW)."""
+    out = out or os.path.join(HERE, 'cards')
+    os.makedirs(out, exist_ok=True)
+    H.OUT = out
+    ko, en, dko, den = INFO[key]
+    if key == 'landlord':
+        n = max(1, int(level)) * 100
+        ko, en = '지주 %s칸' % format(n, ','), 'Landlord %s' % format(n, ',')
+        dko, den = '땅 %s칸 달성' % format(n, ','), 'Reached %s squares' % format(n, ',')
+    elif key == 'streak':
+        ko, en = '개근 %d일' % int(level), '%d-day Streak' % int(level)
+        dko, den = '%d일 연속 참가' % int(level), '%d days in a row' % int(level)
+    rows = holders(state, key, level)
+    c = Card()
+    label = '패치 보유자 · Badge holders'
+    f = J(46)
+    tw = c.width(label, f)
+    c.rrect((540 - tw / 2 - 46, 286, 540 + tw / 2 + 46, 374), 44, fill=ACCENT)
+    c.text((540, 331), label, f, fill=WHITE)
+    foot = '@ddang.game'
+    if day:
+        foot = '%d일차 · Day %d   |   @ddang.game' % (day, day)
+    c.text((540, 412), foot, N(30, 'Medium'), fill='#a9b3ab')
+    c.rrect((340, 450, 740, 850), 52, fill=WHITE, outline=LINE, width=4)
+    paste_badge(c, badge_file(key, level), 540, 650, 336)
+    c.text((540, 940), ko, J(96 if len(ko) <= 6 else 84), fill=INK)
+    c.text((540, 1016), en, N(40, 'Bold'), fill=MUTED)
+    c.text((540, 1086), dko, J(40), fill=INK)
+    c.text((540, 1134), den, N(28, 'Medium'), fill=MUTED)
+    n = max(1, len(rows))
+    top, bot = 1196, 1856
+    h = min(92.0, (bot - top) / n)
+    fs = int(min(44, h * 0.52))
+    fa, fd = J(fs), N(int(fs * 0.82), 'Bold')
+    for j, (d_, u) in enumerate(rows):
+        y = top + h * j + h / 2
+        new = (day is not None and d_ == day)
+        c.rrect((150, y - h / 2 + 5, 930, y + h / 2 - 5), min(34, (h - 10) / 2), fill=ACCENT if new else WHITE, outline=None if new else LINE, width=0 if new else 3)
+        c.text((190, y), '@' + u, fa, fill=WHITE if new else INK, anchor='lm')
+        mm, dd = DAY_DATE.get(d_, (None, None))
+        ds = ('%d/%d' % (mm, dd)) if mm else ('%d일차' % d_)
+        c.text((890, y), ds, fd, fill=WHITE if new else MUTED, anchor='rm')
+        if new:
+            dw = c.width(ds, fd)
+            c.text((890 - dw - 24, y), 'NEW', N(int(fs * 0.82), 'Black'), fill=WHITE, anchor='rm')
+    fn = 'holders_%s%s.png' % (key, ('_%d' % (int(level) * 100)) if key == 'landlord' else (('_%d' % int(level)) if key == 'streak' else ''))
+    return c.save(fn, (1080, 1920))
