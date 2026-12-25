@@ -242,8 +242,8 @@ def s3b(t):
     return img
 
 def s3s(t):
-    bx = [(took(SI, SP), '@%s 땅 %d칸' % (NAME[SP], len(took(SI, SP))), -1), (took(SI, CH), '@%s 땅 %d칸' % (NAME[CH], len(took(SI, CH))), 1)]
-    return eat(t, SI, ('전 1등의 복귀 · Former #1 is back', '두 사람 땅을 따먹었어!'), ('순위 · Rank', '%d등에서 %d등!' % (rk(SI, PRANK), rk(SI))), LEAD + TM['c5'], 140, LAND[SI], SI, bx, ('다시 1,000칸을 넘었어', 'Back over 1,000 squares'))
+    bx = [(took(SI, SP), '@%s 땅 %d칸' % (NAME[SP], len(took(SI, SP))), -1)]
+    return eat(t, SI, ('전 1등의 복귀 · Former #1 is back', '두 사람 땅을 따먹었어!'), ('순위 · Rank', '%d등에서 %d등!' % (rk(SI, PRANK), rk(SI))), LEAD + TM['c5'], 140, LAND[SI], SI, bx, ('@%s 땅도 %d칸 따먹었어' % (NAME[CH], len(took(SI, CH))), 'Plus %d squares from @%s' % (len(took(SI, CH)), NAME[CH])))
 
 def s3c(t):
     img = new_frame(); d = ImageDraw.Draw(img)
@@ -253,7 +253,7 @@ def s3c(t):
         for c in LAND[o]: cells[c] = color_of(o)
     draw_map(img, WV, cells, show_special=False)
     for j, o in enumerate(CLUB):
-        kk = prog(t, 0.3 + 0.22 * j, 0.55 + 0.22 * j)
+        kk = prog(t, 0.15 + 0.16 * j, 0.4 + 0.16 * j)
         new = o in NEWCLUB
         pill(d, W / 2, MAP_Y + 70 + 80 * j, '%d등 @%s  %s칸%s' % (j + 1, NAME[o], format(len(LAND[o]), ','), '  NEW' if new else ''), ACCENT if new else INK, F('Black', 34), kk)
     below(d, t, 0.5, '오늘 넘은 사람 %d명' % len(NEWCLUB), '%d players crossed 1,000 today' % len(NEWCLUB))
