@@ -30,6 +30,7 @@ INFO = {  # 이름(한, 영), 설명(한, 영)
     'homecoming': ('본진 탈환', 'Home Reclaimed', '빼앗긴 첫 땅을 되찾음', 'Took back your very first square'),
     'bomb': ('폭탄', 'Bomb', '? 칸에서 폭탄을 밟음', 'Stepped on a bomb in a ? square'),
     'quake': ('지진', 'Earthquake', '? 칸에서 지진을 밟음', 'Set off a quake from a ? square'),
+    'idea': ('아이디어', 'Idea', '채택된 아이디어를 낸 사람', 'Suggested an idea that made it into the game'),
     'cleansweep': ('싹쓸이', 'Clean Sweep', '남의 땅을 통째로 따먹은 사람', 'Took a whole land in one day'),
 }
 
