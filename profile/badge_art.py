@@ -168,14 +168,30 @@ DAY_DATE = {1: (12, 4), 2: (12, 5), 3: (12, 6), 4: (12, 7), 5: (12, 9), 6: (12, 
             18: (12, 24), 19: (12, 25)}
 
 
+TIERED = ('landlord', 'streak')
+
+
 def holders(state, key, level=1):
-    """[(일차, 아이디)] 받은 순서"""
+    """[(일차, 아이디)] 받은 순서. 지주·개근처럼 단계가 있는 패치는 그 사람의 가장 높은 단계에만 이름을 둔다(12/25 사용자 결정)."""
     out = []
     for pl in state['players']:
-        for q in pl.get('patches', []):
-            if q['key'] == key and int(q.get('level', 1)) == int(level):
-                out.append((int(q['day']), pl['name']))
+        ps = [q for q in pl.get('patches', []) if q['key'] == key]
+        if not ps: continue
+        if key in TIERED:
+            top = max(int(q.get('level', 1)) for q in ps)
+            if top != int(level): continue
+        for q in ps:
+            if int(q.get('level', 1)) == int(level):
+                out.append((int(q['day']), pl['name'])); break
     return sorted(out)
+
+
+def all_patches(state):
+    """보유자가 한 명이라도 있는 (key, level) 목록"""
+    seen = set()
+    for pl in state['players']:
+        for q in pl.get('patches', []): seen.add((q['key'], int(q.get('level', 1))))
+    return sorted(k for k in seen if holders(state, k[0], k[1]))
 
 
 def holders_card(state, key, level=1, day=None, out=None):
@@ -210,19 +226,38 @@ def holders_card(state, key, level=1, day=None, out=None):
     c.text((540, 1134), den, N(28, 'Medium'), fill=MUTED)
     n = max(1, len(rows))
     top, bot = 1196, 1856
-    h = min(92.0, (bot - top) / n)
-    fs = int(min(44, h * 0.52))
-    fa, fd = J(fs), N(int(fs * 0.82), 'Bold')
-    for j, (d_, u) in enumerate(rows):
-        y = top + h * j + h / 2
-        new = (day is not None and d_ == day)
-        c.rrect((150, y - h / 2 + 5, 930, y + h / 2 - 5), min(34, (h - 10) / 2), fill=ACCENT if new else WHITE, outline=None if new else LINE, width=0 if new else 3)
-        c.text((190, y), '@' + u, fa, fill=WHITE if new else INK, anchor='lm')
-        mm, dd = DAY_DATE.get(d_, (None, None))
-        ds = ('%d/%d' % (mm, dd)) if mm else ('%d일차' % d_)
-        c.text((890, y), ds, fd, fill=WHITE if new else MUTED, anchor='rm')
-        if new:
-            dw = c.width(ds, fd)
-            c.text((890 - dw - 24, y), 'NEW', N(int(fs * 0.82), 'Black'), fill=WHITE, anchor='rm')
+    if n <= 6:
+        h = min(92.0, (bot - top) / n)
+        fs = int(min(44, h * 0.52))
+        fa, fd = J(fs), N(int(fs * 0.82), 'Bold')
+        for j, (d_, u) in enumerate(rows):
+            y = top + h * j + h / 2
+            new = (day is not None and d_ == day)
+            c.rrect((150, y - h / 2 + 5, 930, y + h / 2 - 5), min(34, (h - 10) / 2), fill=ACCENT if new else WHITE, outline=None if new else LINE, width=0 if new else 3)
+            c.text((190, y), '@' + u, fa, fill=WHITE if new else INK, anchor='lm')
+            mm, dd = DAY_DATE.get(d_, (None, None))
+            ds = ('%d/%d' % (mm, dd)) if mm else ('%d일차' % d_)
+            c.text((890, y), ds, fd, fill=WHITE if new else MUTED, anchor='rm')
+            if new:
+                dw = c.width(ds, fd)
+                c.text((890 - dw - 24, y), 'NEW', N(int(fs * 0.82), 'Black'), fill=WHITE, anchor='rm')
+    else:
+        # 좌우 두 칸. 왼쪽→오른쪽, 위→아래 순서(받은 순서)
+        nr = (n + 1) // 2
+        h = min(104.0, (bot - top) / nr)
+        fs = int(min(36, h * 0.36)); fa, fd = J(fs), N(int(fs * 0.74), 'Bold')
+        for j, (d_, u) in enumerate(rows):
+            col, r_ = j % 2, j // 2
+            x0 = 110 if col == 0 else 550; x1 = x0 + 420
+            y = top + h * r_ + h / 2
+            new = (day is not None and d_ == day)
+            c.rrect((x0, y - h / 2 + 5, x1, y + h / 2 - 5), min(30, (h - 10) / 2), fill=ACCENT if new else WHITE, outline=None if new else LINE, width=0 if new else 3)
+            nm = '@' + u; f2 = fa
+            if c.width(nm, fa) > 372: f2 = J(int(fs * 372 / c.width(nm, fa)))
+            c.text((x0 + 26, y - h * 0.15), nm, f2, fill=WHITE if new else INK, anchor='lm')
+            mm, dd = DAY_DATE.get(d_, (None, None))
+            ds = ('%d/%d' % (mm, dd)) if mm else ('%d일차' % d_)
+            c.text((x0 + 28, y + h * 0.22), ds, fd, fill=WHITE if new else MUTED, anchor='lm')
+            if new: c.text((x1 - 26, y + h * 0.22), 'NEW', N(int(fs * 0.74), 'Black'), fill=WHITE, anchor='rm')
     fn = 'holders_%s%s.png' % (key, ('_%d' % (int(level) * 100)) if key == 'landlord' else (('_%d' % int(level)) if key == 'streak' else ''))
     return c.save(fn, (1080, 1920))
