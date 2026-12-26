@@ -462,6 +462,24 @@ def cover(name, kind):
             a = -math.pi / 2 + i * math.pi / 5
             pts.append((cx + r * math.cos(a), top + 150 + r * math.sin(a)))
         c.poly(pts, ACCENT)
+    elif kind == 'results':  # 시상대(1·2·3등) — 결과 모음
+        base = cy + 190
+        w = 150; g = 14
+        hs = [(-1, 210, '2'), (0, 330, '1'), (1, 140, '3')]
+        for k, h, n in hs:
+            x0 = cx + k * (w + g) - w / 2
+            c.rrect((x0, base - h, x0 + w, base), 20, fill=WHITE if k == 0 else '#ffd9c8')
+            c.rect((x0, base - 30, x0 + w, base), fill=WHITE if k == 0 else '#ffd9c8')
+            c.text((x0 + w / 2, base - h + 78), n, J(110), fill=ACCENT)
+        c.rrect((cx - 1.5 * w - g - 30, base, cx + 1.5 * w + g + 30, base + 34), 17, fill=WHITE)
+        # 1등 위 별
+        pts = []
+        top = base - 330 - 80
+        for i in range(10):
+            r = 62 if i % 2 == 0 else 27
+            a = -math.pi / 2 + i * math.pi / 5
+            pts.append((cx + r * math.cos(a), top + r * math.sin(a)))
+        c.poly(pts, WHITE)
     return c.save(name, (1080, 1080))
 
 
