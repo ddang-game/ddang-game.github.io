@@ -58,7 +58,7 @@ CAPS = [
     [("어제 폭탄을 맞은 이 땅은,", "Hit by a bomb yesterday,", 0), ("하루 만에 다시 1,000칸을 넘었어!", "this land is back over 1,000 in one day!", TM['c3'])],
     [("이 땅은 ? 칸에서 지름길을 밟았는데,", "This land found a shortcut in a ? square, but", 0), ("두 사람한테 따먹혀서 %d등이 됐어." % rk(BB), "two players took its squares and it fell to #%d." % rk(BB), TM['c4'])],
     [("이 두 땅도 크게 올라왔어.", "These two climbed a lot too.", 0), ("%d등에서 %d등, %d등에서 %d등!" % (rk(SE, PRANK), rk(SE), rk(KIM, PRANK), rk(KIM)), "#%d to #%d, and #%d to #%d!" % (rk(SE, PRANK), rk(SE), rk(KIM, PRANK), rk(KIM)), TM['c5'])],
-    [("이제 큰 땅 %d명이 모두 1,000칸을 넘었어!" % len(CLUB), "All %d big lands are now past 1,000 squares!" % len(CLUB), 0)],
+    [("큰 땅 %d명이 모두 1,000칸을 넘었어!" % len(CLUB), "All %d big lands are now past 1,000 squares!" % len(CLUB), 0)],
     [("오늘 방향은 %s이야!" % DKO2, "Today's direction: %s!" % DEN, 0), ("이번에는 선착순으로 %d등이 정했어!" % rk(CH), "First come, first served: our #%d picked it!" % rk(CH), TM['dc'])],
     [("땅이 있는 사람은 1부터 10까지!", "Have land? Comment 1 to 10!", 0), ("그리고 팔로우해야 땅이 유지돼!", "And follow us to keep your land!", TM['ob'])],
 ]
@@ -185,8 +185,8 @@ def s3a(t):
     return eat(t, TX, ('폭탄 다음 날 · The day after the bomb', '하루에 +%d칸!' % gained(TX)), ('다시 1,000칸 · Back over 1,000', '%d등에서 %d등!' % (rk(TX, PRANK), rk(TX))), LEAD + TM['c3'], 150, LAND[TX], TX, bx, ('폭탄을 맞아도 다시 넓히면 돼', 'Bombed? Just grow back'))
 
 def s3b(t):
-    bx = [(took(AR, BB), '@%s  +%d' % (NAME[AR], len(took(AR, BB))), -1), (took(KIM, BB), '@%s  +%d' % (NAME[KIM], len(took(KIM, BB))), 1)]
-    img = eat(t, None, ('? 칸 · ? square', '지름길을 밟았는데'), ('순위 · Rank', '%d등에서 %d등!' % (rk(BB, PRANK), rk(BB))), LEAD + TM['c4'], 150, PLAND[BB], BB, bx, ('지름길: 적은 숫자만큼 한 번 더 넓어져', 'Shortcut: grow once more by your number'))
+    bx = [(took(AR, BB), '@%s  +%d' % (NAME[AR], len(took(AR, BB))), -1)]
+    img = eat(t, None, ('? 칸 · ? square', '지름길을 밟았는데'), ('순위 · Rank', '%d등에서 %d등!' % (rk(BB, PRANK), rk(BB))), LEAD + TM['c4'], 150, PLAND[BB], BB, bx, ('@%s 도 %d칸 따먹었어' % (NAME[KIM], len(took(KIM, BB))), '@%s took %d more' % (NAME[KIM], len(took(KIM, BB)))))
     if t < LEAD + TM['c4']:
         d = ImageDraw.Draw(img); v = lerp_view(WV, zoom_to(PLAND[BB], 150), ease(prog(t, 0.05, 0.8)))
         ring(d, v, Q_BB, t)
@@ -196,18 +196,18 @@ def s3s(t):
     img = new_frame(); d = ImageDraw.Draw(img)
     T2 = LEAD + TM['c5']
     if t < T2: jheader(d, '상승 · Climbers', '이 두 땅도 올라왔어!', 0.0, t)
-    else: jheader(d, '순위 · Rank', '%d등→%d등, %d등→%d등' % (rk(SE, PRANK), rk(SE), rk(KIM, PRANK), rk(KIM)), T2, t)
+    else: jheader(d, '순위 · Rank', '%d등은 %d등, %d등은 %d등!' % (rk(SE, PRANK), rk(SE), rk(KIM, PRANK), rk(KIM)), T2, t)
     v = lerp_view(WV, zoom_to(LAND[SE] + LAND[KIM], 170), ease(prog(t, 0.05, 0.8)))
-    k = ease(prog(t, 0.9, 2.0))
-    cells = {p: mix(c, EMPTY, 0.5) for p, c in PCELLS.items()}
+    cells = {p: mix(c, EMPTY, 0.6) for p, c in CELLS.items()}
+    pr = 0.5 + 0.5 * math.sin(t * 6)
     for o in (SE, KIM):
-        g = grown(k, only=o)
-        for c in LAND[o]:
-            if c in g and g[c] != PCELLS.get(c) or c in set(PLAND[o]): cells[c] = color_of(o) if (c in set(PLAND[o]) or g.get(c) == color_of(o)) else cells.get(c, EMPTY)
+        col = color_of(o)
+        for c in LAND[o]: cells[c] = col
+        for c in GROW.get(o, []): cells[c] = mix(col, PANEL, 0.25 * pr)
     draw_map(img, v, cells, show_special=False)
     for j, o in enumerate((SE, KIM)):
-        x0, y0, x1, y1 = box(LAND[o]); cx, cy = v.px((x0 + x1) / 2, (y0 + y1) / 2)
-        tag(d, clamp(cx - 260, MAP_X + 20, MAP_X + MAP_S - 560), clamp(cy, MAP_Y + 60, MAP_Y + MAP_S - 40), '@%s  %s칸 → %s칸' % (NAME[o], format(len(PLAND[o]), ','), format(len(LAND[o]), ',')), prog(t, 0.5 + 0.3 * j, 0.8 + 0.3 * j), 1, F('Bold', 36))
+        x0, y0, x1, y1 = box(LAND[o]); cx, cy = v.px((x0 + x1) / 2, y0 if j == 0 else y1)
+        tag(d, clamp(cx - 260, MAP_X + 20, MAP_X + MAP_S - 560), clamp(cy + (-50 if j == 0 else 50), MAP_Y + 60, MAP_Y + MAP_S - 40), '@%s  %s칸 → %s칸' % (NAME[o], format(len(PLAND[o]), ','), format(len(LAND[o]), ',')), prog(t, 0.5 + 0.3 * j, 0.8 + 0.3 * j), 1, F('Bold', 36))
     below(d, t, 1.0, '@%s 은 개근 7일도 채웠어' % NAME[KIM], '@%s also hit a 7-day streak' % NAME[KIM])
     return img
 
