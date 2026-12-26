@@ -480,6 +480,36 @@ def cover(name, kind):
             a = -math.pi / 2 + i * math.pi / 5
             pts.append((cx + r * math.cos(a), top + r * math.sin(a)))
         c.poly(pts, WHITE)
+    elif kind == 'results_map':  # 땅이 나뉜 판
+        x0, y0, n, u = cx - 230, cy - 230, 4, 115
+        c.rrect((x0 - 26, y0 - 26, x0 + n * u + 26, y0 + n * u + 26), 44, fill=WHITE)
+        PEACH = '#ffd9c8'; DEEP = '#b83d10'
+        lay = ['AABB', 'AABC', 'DDCC', 'D.CC']
+        colm = {'A': ACCENT, 'B': PEACH, 'C': DEEP, 'D': '#f39a6f', '.': WHITE}
+        for r_, row in enumerate(lay):
+            for q, ch in enumerate(row):
+                c.rect((x0 + q * u + 5, y0 + r_ * u + 5, x0 + (q + 1) * u - 5, y0 + (r_ + 1) * u - 5), fill=colm[ch])
+    elif kind == 'results_cal':  # 달력(날마다의 결과)
+        x0, y0, x1, y1 = cx - 230, cy - 200, cx + 230, cy + 240
+        c.rrect((x0, y0, x1, y1), 44, fill=WHITE)
+        c.rrect((x0, y0, x1, y0 + 120), 44, fill='#ffd9c8')
+        c.rect((x0, y0 + 70, x1, y0 + 120), fill='#ffd9c8')
+        for dx in (-120, 120):
+            c.rrect((cx + dx - 20, y0 - 50, cx + dx + 20, y0 + 50), 20, fill=WHITE)
+        k = 0
+        for r_ in range(3):
+            for q in range(4):
+                px, py = x0 + 62 + q * 112, y0 + 180 + r_ * 96
+                hot = (r_, q) == (1, 2)
+                c.rrect((px - 36, py - 36, px + 36, py + 36), 16, fill=ACCENT if hot else '#ffd9c8')
+                k += 1
+    elif kind == 'results_flag':  # 땅에 꽂은 깃발
+        c.circle((cx, cy + 330), 330, fill=WHITE)
+        c.rect((0, cy + 250, 1080, 1080), fill=ACCENT)
+        c.rrect((cx - 300, cy + 200, cx + 300, cy + 250), 25, fill=WHITE)
+        c.rrect((cx - 70, cy - 290, cx - 38, cy + 60), 16, fill=WHITE)
+        c.poly([(cx - 38, cy - 280), (cx + 210, cy - 200), (cx - 38, cy - 110)], WHITE)
+        c.circle((cx - 54, cy - 300), 30, fill='#ffd9c8')
     return c.save(name, (1080, 1080))
 
 
