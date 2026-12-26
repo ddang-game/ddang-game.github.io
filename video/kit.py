@@ -164,7 +164,8 @@ def load_state(path, set_specials=True):
     if set_specials:
         VAULTS[:] = [(v % S, v // S) for v in st['specials']['vaults']]
         MYST[:] = [(v % S, v // S) for v in st['specials'].get('mystery', [])]
-        CAVES[:] = [(c[k] % S, c[k] // S) for c in st['specials']['caves'] for k in ('a', 'b')]
+        # 이미 쓰인 동굴은 지도에 그리지 않는다(12/26 사용자 결정: 발동한 특수 칸은 지도에서 지움)
+        CAVES[:] = [(c[k] % S, c[k] // S) for c in st['specials']['caves'] if not c.get('used') for k in ('a', 'b')]
     return st, g, land
 def window(land, margin=25, least=100):
     """땅이 있는 곳과 둘레만 보이는 정사각형 창(10칸 단위)"""
