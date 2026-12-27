@@ -27,7 +27,7 @@ GROW = {o: sorted(set(LAND[o]) - set(PLAND.get(o, []))) for o in LAND if o in PL
 NGROW = sum(1 for o in GROW if len(LAND[o]) > len(PLAND[o]))
 RANK = sorted(LAND, key=lambda o: (-len(LAND[o]), o))
 TOP = len(LAND[RANK[0]])
-WV = window({o: cs for o, cs in LAND.items() if len(cs) > 20})
+WV = window({o: cs for o, cs in LAND.items() if len(cs) > 100})
 WIDE = window(LAND)
 FULL = View(0, 0, S)
 OFF = st.get('expanded', {}).get('offset', 200); OLD = st.get('expanded', {}).get('from', 100)
@@ -174,7 +174,7 @@ def s2(t):
         cx, cy = v.px(c[0] + 0.5, c[1] + 0.5); r = 28 + 9 * math.sin(t * 7 + j)
         d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=ACCENT, width=8)
         d.ellipse((cx - 9, cy - 9, cx + 9, cy + 9), fill=color_of(o), outline=INK, width=3)
-        ty = cy + (70 if j % 2 == 0 else -70)
+        ty = cy + {'1esxnoo': 66, 'choijihwan16': -66, 'gayul886fgs': 66, 'pastel_kanna': -132}.get(NAME[o], 66)
         tag(d, clamp(cx - 150, MAP_X + 20, MAP_X + MAP_S - 340), clamp(ty, MAP_Y + 60, MAP_Y + MAP_S - 40), '@%s' % NAME[o], kk, 1, F('Bold', 34), fill=ACCENT)
     below(d, t, 0.6, '숫자 하나면 누구나 들어와', 'Anyone can join with one number, 1 to %d' % S)
     return img
@@ -188,7 +188,7 @@ def s3a(t):
     return eat(t, None, ('1등 협공 · Everyone vs #1', '두 사람이 1등 땅을!'), ('1등 협공 · Everyone vs #1', '두 사람이 1등 땅을!'), 99, 170, PLAND[HA], HA, bx, ('그래서 1등은 하루에 딱 %d칸' % gained(HA), 'So #1 grew just %d square today' % gained(HA)))
 
 def s3b(t):
-    bx = [(took(AR, SP), '@%s  +%d' % (NAME[AR], len(took(AR, SP))), 1)]
+    bx = [(took(AR, SP), '@%s  +%d' % (NAME[AR], len(took(AR, SP))), -1)]
     return eat(t, AR, ("어제 %d등 · Yesterday's #%d" % (rk(SP, PRANK), rk(SP, PRANK)), '%d칸을 따먹혔어!' % len(took(AR, SP))), ('순위 · Rank', '%d등에서 %d등!' % (rk(SP, PRANK), rk(SP))), LEAD + TM['c4'], 150, PLAND[SP], SP, bx, ('숫자를 안 적은 날 따먹혔어', 'It lost them on a day it skipped'))
 
 def s3s(t):
