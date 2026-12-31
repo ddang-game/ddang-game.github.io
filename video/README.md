@@ -35,3 +35,10 @@
 - times_base.json: {"dir":"R","decider":"","s0b":1.12,"s1b":2.68,"c1":2.44,"c2":2.66,"c4":2.72,"c5":1.94,"c6":2.50,"c7":2.56,"dc":2.25,"ob":2.55}
 - 음성(norm2): w1 hf_20261228_115650_170c1734-e203-4645-9c9b-ab9018ca677c, w2 hf_20261228_115648_753f13ff-cffb-4025-9d8b-03df97ff5182, w3 hf_20261228_115650_146d9089-f57a-45ee-9872-1dc20bae2519, w4 hf_20261228_115650_8945b08e-b629-460e-af86-4c1b6918ca90, w5 hf_20261228_115649_3530e6ac-4aee-40dc-b59c-23d58fd2d598, w6 hf_20261228_115650_c2d27051-d2d8-406f-b741-b260e45d7986, w7 hf_20261228_115649_c96f0826-1ad9-494a-98e0-c01dc2beb893. dirdec는 d20의 dirdec.wav(오른쪽+운영자) 그대로.
 - 보상 지름길(shortcut bonus:true, at 없음) 장면 s3j. 최종 영상 224fc1f1-8575-4638-b6a3-3289da7a0bee.
+
+## 24일차 (12/31 아침 제작, 23일차 결과, 방향 위·운영자가 정함)
+- 12/30 저녁에 방향을 못 받아 12/31 아침에 만듦. 샌드박스가 지워져 다시 세움: kit·norm은 tools 가지, 폰트는 notofonts/noto-cjk(Sans/OTF/Korean)·google/fonts(ofl/jua/Jua-Regular.ttf → Jua.ttf).
+- **재사용 음성 전체 주소를 적어 두지 않아** i5(인트로)·o4b(아웃트로)·운영자 문장은 23일차 최종 영상(224fc1f1-…mp4)에서 잘라 씀: i5 = -ss 0.25 -t 4.3978, op = -ss 40.8667 -t 1.66, o4b = -ss 43.1167 -t 4.3235, 각각 volume=1.5dB.
+- times_base.json: {"dir":"U","decider":"","s0b":1.12,"s1b":2.82,"c1":1.72,"c3":3.06,"c4":1.32,"c5":3.04,"c6":1.78,"dc":1.59,"ob":2.55}
+- 음성(전체 파일명, d8j0ntlcm91z4.cloudfront.net/user_3AuxAOiMnXnKtvOhaSFwKdXWarC/ 아래 .mp3): x1 hf_20261230_235827_4773ee87-e8e7-4030-a3af-6ebf41336a0f, x2 hf_20261230_235827_bc18d48f-770e-4d35-8a04-8137cede107d, x3 hf_20261231_000057_af969267-c73c-434b-86cd-c17e249036ec, x4 hf_20261230_235827_99d7938a-41cd-40a8-89a1-dd9eee3d75b9, x5 hf_20261230_235827_cb385163-203b-437b-9545-cdf161547761, x6 hf_20261230_235828_22eac285-ee53-4167-9d25-c1da46b991cd (norm2). dirU("오늘 방향은 위쪽이야!", norm3) hf_20261230_235902_e78b21c5-a62b-47d3-8609-05570797bf83. dirdec = dirU + 0.25초 + op.
+- build24.sh는 info에 lead/nlen이 있어야 함(d24.py에 반영). 최종 영상 f08c6e69-ecc3-48c8-940d-8394cfbb8248.
